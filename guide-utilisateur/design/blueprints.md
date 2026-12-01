@@ -102,14 +102,7 @@ Dans un dépôt accessible en écriture, utilisez **Supprimer** sur sa ligne, pu
 
 Utilisez un **Blueprint** lorsque vous voulez conserver dans un dépôt un ensemble réutilisable, éventuellement composé de plusieurs types d'objets, et en publier de nouvelles versions.
 
-Utilisez le **transfert de Workflow** pour un échange ponctuel sous forme de fichier ZIP :
-
-1. Dans **Workflows**, ouvrez les actions du Workflow et choisissez **Exporter avec les dépendances**.
-2. Examinez les dépendances, avertissements, objets supplémentaires et Ressources, puis cliquez sur **Exporter**.
-3. Dans l'environnement de destination, cliquez sur **Importer** et choisissez **Workflow + dépendances (.zip)**.
-4. Si des noms existent déjà, renommez le Workflow ou cochez **Mettre à jour les workflows et objets existants**. Cette option peut mettre à jour des objets existants et créer une nouvelle version brouillon des Workflows concernés.
-
-Pour le détail des changements de la version, consultez les [notes de version 26.12.x](../../changelogs/version-26.12.x.md#blueprints-et-transferts-de-configuration).
+Pour un échange ponctuel sous forme de fichier ZIP, suivez le [guide de transfert d'un Workflow avec ses dépendances](import-export.md#transferer-un-workflow-avec-ses-dependances-depuis-linterface).
 
 ## Intégration API
 
