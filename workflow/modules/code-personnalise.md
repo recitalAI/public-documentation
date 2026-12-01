@@ -201,11 +201,13 @@ Pour l'authentification aux API reciTAL, utilisez [librecital.Client](#utiliser-
 
 ## Utiliser les API reciTAL avec `librecital`
 
-Dans le module **Code personnalisé**, `librecital.Client` permet d'appeler les API reciTAL sans renseigner vous-même une adresse ou un jeton. À partir de la série 26.12.x, le client sélectionne le service correspondant au chemin de la requête ; les appels à l'API Workflows sont pris en charge en plus de l'API Extract. Dans les versions antérieures où seul Extract était accessible, ne transposez pas les exemples Workflows.
+Dans le module **Code personnalisé**, `librecital.Client` permet d'appeler les API reciTAL avec l'authentification de l'organisation, sans renseigner vous-même une adresse, un jeton ou un en-tête `Authorization`. Instanciez-le avec `Client()` : ne fournissez pas de `base_url` pour ces appels internes.
+
+À partir de la série 26.12.x, le client sélectionne automatiquement le service d'après le début du chemin : utilisez les routes canoniques `/extract/api/...` pour Extract et `/workflows/api/...` pour Workflows. Dans les versions antérieures où seul Extract était accessible depuis ce module, ne transposez pas les exemples Workflows. Le client reprend les opérations usuelles de `httpx.Client`, notamment `get()` et `post()` ; vérifiez toujours la réponse avec `raise_for_status()`.
 
 ### Joindre au job un fichier généré par le code
 
-Pour joindre un fichier texte au job courant, utilisez l'API des fichiers du job avec son identifiant `job.id`.
+Pour joindre un fichier texte au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id` :
 
 ```python
 from librecital import Client
@@ -219,12 +221,33 @@ def execute_action(job, input):
             files={"rapports": ("total.txt", contenu, "text/plain")},
         )
         response.raise_for_status()
-    return StepActionType.done, {"rapport_genere": True}
+        fichiers = response.json()
+    return StepActionType.done, {
+        "rapport_genere": {"id": fichiers[0]["id"], "nom": fichiers[0]["name"]}
+    }
 ```
 
-Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Le fichier `total.txt` est envoyé dans la collection `rapports` du job courant. Une étape suivante peut sélectionner cette collection. Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer.
+Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
 
-Utilisez un job de test pour vérifier l'envoi avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
+```python
+files=[
+    ("rapports", ("total.txt", contenu_total, "text/plain")),
+    ("rapports", ("detail.txt", contenu_detail, "text/plain")),
+]
+```
+
+Après le succès du `POST`, une étape suivante peut sélectionner `files['rapports']`. Dans un autre module **Code personnalisé**, les fichiers sont disponibles sous `files/rapports/` ; par exemple, l'expression `[f.name for f in files['rapports']]`, avec l'itération activée, transmet chaque nom à ce code :
+
+```python
+from pathlib import Path
+
+
+def execute_action(job, input):
+    contenu = (Path("files/rapports") / input).read_text(encoding="utf-8")
+    return StepActionType.done, {"rapport_lu": {"nom": input, "contenu": contenu}}
+```
+
+Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
 
 ## Interroger un référentiel externe avec `requests`
 
