@@ -4,13 +4,11 @@ description: Partager et réutiliser des configurations reciTAL entre environnem
 
 # Blueprints
 
-Les Blueprints sont prévus à partir de la série 26.12.x. Vérifiez que l'environnement concerné utilise cette version avant de suivre ce guide.
-
 Un Blueprint regroupe des configurations reciTAL dans un dépôt partagé. Vous pouvez le publier une première fois, installer son contenu dans une autre organisation, puis publier de nouvelles versions. Contrairement à un export ponctuel de Workflow, le Blueprint reste consultable et réutilisable depuis son dépôt.
 
 ## Prérequis et droits
 
-L'entrée **Blueprints** est accessible aux administrateurs de l'organisation (**Orgadmin**) lorsque le produit Extract est disponible.
+L'entrée **Blueprints** est accessible aux administrateurs de l'organisation.
 
 Deux niveaux d'accès au registre OCI qui héberge le dépôt sont distingués :
 
