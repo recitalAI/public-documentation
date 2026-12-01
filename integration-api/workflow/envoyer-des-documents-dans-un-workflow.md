@@ -54,10 +54,8 @@ Tous les paramètres du tableau suivant se transmettent dans la chaîne de requ�
 | `delay` | Entier, en secondes | Non | Aucun | Retarde la tâche d'exécution lorsque `start=true`. Le job passe néanmoins à l'état démarré et l'événement `start` est envoyé avant ce délai. Avec `start=false`, la valeur n'est pas conservée : transmettez de nouveau `delay` lors de l'appel à `/start`. |
 | `custom_metadata` | Chaîne de 512 caractères au maximum | Non | `null` | Associe une valeur libre au job ; elle figure aussi dans les notifications du job. |
 | `is_test` | Booléen | Non | `false` | Marque le job comme job de test. Cette valeur figure dans les réponses, les notifications et les traces, et elle est transmise aux éventuels sous-Workflows. |
-| `parent_id` | Entier | Non | `null` | Rattache le job à un job parent. Ce paramètre sert notamment aux sous-Workflows ; ne l'utilisez que si vous gérez cette relation. |
-| `references` | Chaîne contenant un tableau JSON | Non | `null` | Ajoute des fichiers déjà présents dans le stockage, sans renvoyer leurs octets. Chaque objet contient `collection` et `reference`. Ce paramètre peut être combiné avec des fichiers multipart. |
 
-Le handler accepte aussi le paramètre de requête `source` (`api`, `cron` ou `imap`), avec `api` par défaut, mais le masque du schéma OpenAPI. Il s'agit d'un paramètre interne de sélection du point d'entrée : ne le définissez pas dans une intégration cliente.
+Les paramètres `parent_id` et `source` sont réservés aux mécanismes internes, notamment aux sous-Workflows et à l'identification du point d'entrée. Ne les définissez pas dans une intégration cliente.
 
 ### Données initiales et fichiers
 
@@ -100,19 +98,19 @@ Les paramètres étant placés dans l'URL de création, traitez `webhook_token` 
 
 ### Exemple : créer un job avec des notifications personnalisées
 
-Cet exemple complet combine les données initiales, plusieurs fichiers, une référence de fichier existante, les options d'exécution et une notification authentifiée par paramètre de requête. Remplacez ou retirez `parent_id` et `references` s'ils ne correspondent pas à votre scénario.
+Cet exemple complet combine les données initiales, plusieurs fichiers, les options d'exécution et une notification authentifiée par paramètre de requête.
 
 ```python
 import json
 import os
-from contextlib import ExitStack
 from pathlib import Path
 
 import requests
 
 URL_SERVER = "https://extract.workflows.recital.ai/workflows/api/v1"
 headers = {"Authorization": f"Bearer {os.environ['RECITAL_API_TOKEN']}"}
-paths = [Path("facture.pdf"), Path("annexe.pdf")]
+invoice_path = Path("facture.pdf")
+appendix_path = Path("annexe.pdf")
 
 params = {
     # Utilisez exactement un identifiant de Workflow.
@@ -121,10 +119,6 @@ params = {
     "delay": 10,
     "custom_metadata": "commande-2026-0042",
     "is_test": False,
-    "parent_id": 123,
-    "references": json.dumps(
-        [{"collection": "pieces_jointes", "reference": "REFERENCE_EXISTANTE"}]
-    ),
     "webhook_url": "https://integration.example/callbacks",
     "webhook_events": "start,state:change,success,failure",
     "webhook_token": os.environ["WEBHOOK_TOKEN"],
@@ -138,20 +132,12 @@ initial_data = {
     "priority": "high",
 }
 
-with ExitStack() as stack:
+with invoice_path.open("rb") as invoice, appendix_path.open("rb") as appendix:
     files = [
-        (
-            "data",
-            ("data.json", json.dumps(initial_data), "application/json"),
-        )
+        ("data", ("data.json", json.dumps(initial_data), "application/json")),
+        ("pieces_jointes", (invoice_path.name, invoice, "application/pdf")),
+        ("pieces_jointes", (appendix_path.name, appendix, "application/pdf")),
     ]
-    files.extend(
-        (
-            "pieces_jointes",
-            (path.name, stack.enter_context(path.open("rb")), "application/pdf"),
-        )
-        for path in paths
-    )
     response = requests.post(
         f"{URL_SERVER}/jobs/",
         params=params,
@@ -172,43 +158,10 @@ Une création acceptée renvoie HTTP `200` avec le job, notamment son `id`, ses 
 
 Avec `start=true`, le handler crée d'abord le job et ses fichiers, puis appelle son démarrage avant de répondre. Le travail des étapes reste asynchrone. Une réponse `200` confirme donc la création du job, pas la réussite de son traitement ; vérifiez `status` et suivez le job dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow. Les notifications `success` et `failure` permettent aussi de suivre son résultat.
 
-Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Après vos éventuels envois de fichiers, démarrez-le explicitement :
-
-```python
-response = requests.post(
-    f"{URL_SERVER}/jobs/{job_id}/start",
-    params={"delay": 10},  # Facultatif.
-    headers=headers,
-    timeout=60,
-)
-response.raise_for_status()
-```
-
-## Envoyer des fichiers à un job existant
-
-La route `POST /workflows/api/v1/jobs/{job_id}/files/` accepte uniquement `multipart/form-data`. Comme lors de la création, le nom de chaque partie indique la collection et chaque partie doit avoir un nom de fichier. La réponse HTTP `200` contient la liste des fichiers ajoutés.
-
-```python
-from pathlib import Path
-
-file_path = Path("document.pdf")
-job_id = 123
-
-with file_path.open("rb") as file:
-    response = requests.post(
-        f"{URL_SERVER}/jobs/{job_id}/files/",
-        files={"file": (file_path.name, file, "application/pdf")},
-        headers=headers,
-        timeout=60,
-    )
-response.raise_for_status()
-print(response.json())
-```
-
-Pour garantir que les fichiers sont disponibles dès la première étape, créez le job avec `start=false`, envoyez les fichiers, puis appelez `/jobs/{job_id}/start`. Si le job est déjà démarré, les fichiers sont bien ajoutés, mais leur disponibilité pour une étape en cours dépend du moment de l'envoi.
+Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage.
 
 Pour consulter la structure des notifications, voir [Workflow callback](structure-des-resultats-du-workflow.md).
 
 ## Référence API
 
-Retrouvez le schéma de la route dans le [Swagger Workflow](https://extract.workflows.recital.ai/workflows/docs#/). Sur la version 26.12.8 inspectée, le schéma multipart ne reflète pas les noms de collection arbitraires acceptés par le handler et le paramètre interne `source` est volontairement absent du schéma.
+Retrouvez le schéma de la route dans le [Swagger Workflow](https://extract.workflows.recital.ai/workflows/docs#/). Sur la version 26.12.8 inspectée, le schéma multipart ne reflète pas les noms de collection arbitraires acceptés par le handler.
