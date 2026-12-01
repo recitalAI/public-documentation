@@ -295,6 +295,37 @@ def execute_action(job, input):
 
 Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
 
+## Préparer une Revue avancée depuis le Code personnalisé
+
+Dans la série 26.12.x, vous pouvez préparer des valeurs personnalisées pour le module **Revue avancée** et accompagner une valeur d'une couleur ou d'une consigne de vérification. Pour cela, utilisez une étape **Code personnalisé** après Extraction, puis transmettez les données renvoyées à la revue.
+
+### Exemple : demander la vérification d'une date
+
+Cet exemple suppose qu'une étape précédente a produit un champ `date_naissance` dans les données du Workflow et que la file de revue contient un champ nommé `date_naissance`. Définissez **Expression d'entrée** sur `data['date_naissance']`, sans itération :
+
+```python
+def execute_action(job, input):
+    return StepActionType.done, {
+        "review_personnalisee": {
+            "values": [
+                {
+                    "data_point_config_name": "date_naissance",
+                    "value": input,
+                    "require_review": True,
+                    "review_message": "Vérifier la date sur la pièce d’identité.",
+                    "color": "#3366CC",
+                }
+            ]
+        }
+    }
+```
+
+Dans l'étape **Revue avancée**, utilisez `data['review_personnalisee']` comme expression **Résultats personnalisés**. Conservez une entrée Extraction qui permet d'identifier le document à revoir : le code ci-dessus prépare les valeurs, il ne crée ni ne sélectionne le document.
+
+La liste personnalisée remplace les valeurs déduites automatiquement d'Extract. Pour conserver d'autres champs dans la revue, incluez-les également dans la liste. Une couleur est facultative ; un état d'erreur ou d'avertissement peut prendre le dessus. Pour afficher une consigne de vérification personnalisée, associez `review_message` à `require_review: True`.
+
+Testez le Workflow et ouvrez le document dans la file pour vérifier la valeur, la couleur et la consigne. Consultez le [module Revue avancée](revue-avancee.md) pour le format des champs et des occurrences de groupes.
+
 ## Interroger un référentiel externe avec `requests`
 
 Pour enrichir les données du Workflow avec un service HTTP externe accessible depuis votre environnement, définissez **Expression d'entrée** sur `data['reference']` (un dictionnaire contenant `code`) et adaptez l'adresse et la structure de la réponse à votre référentiel :
