@@ -4,11 +4,11 @@ description: Créer une revue avancée dans une file d'attente Extract Review de
 
 # Module Workflow : Revue avancée
 
-**Dépendance produit : Extract Review.** Le module **Revue avancée** crée un document dans une file d'attente de revue puis suspend le Workflow jusqu'à sa validation ou son recyclage. Pour le fonctionnement des files, consultez [Revue avancée](../../autres/review-avancee.md).
+Le module **Revue avancée** crée un document dans une file d'attente de revue puis suspend le Workflow jusqu'à sa validation ou son recyclage. Pour le fonctionnement des files, consultez [Revue avancée](../../autres/review-avancee.md).
 
 ## Relier Extraction à Revue avancée
 
-Dans la série 26.12.x, placez normalement **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
+Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
 
 ### Distinguer les deux formats
 
@@ -43,7 +43,7 @@ La revue reçoit la valeur normalisée `1980-01-02` pour le champ `date_naissanc
 
 Vous n'avez donc plus à convertir manuellement la sortie native d'Extraction pour le cas courant. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
 
-## Préparer des résultats personnalisés (26.12.x)
+## Préparer des résultats personnalisés {#preparer-des-resultats-personnalises-2612x}
 
 **Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
 
@@ -155,7 +155,7 @@ Pour tous les types :
 
 - `"value": null` fournit explicitement une valeur vide ;
 - si `value` est absent de l'élément, il vaut également `null` ;
-- si l'élément du champ est absent de `values`, le layout initialise ce champ avec sa valeur par défaut ou sans valeur. Cas particulier de la version 26.12.8 : un champ `date` absent et sans valeur par défaut est initialisé au timestamp Unix `0`, affiché comme `1970-01-01`. Fournissez explicitement `"value": null` pour laisser une date vide.
+- si l'élément du champ est absent de `values`, le layout initialise ce champ avec sa valeur par défaut ou sans valeur. Un champ `date` omis et sans valeur par défaut est initialisé au timestamp Unix `0`, affiché comme `1970-01-01`. Fournissez explicitement `"value": null` pour laisser une date vide.
 
 Un objet JSON n'est pas une valeur simple prise en charge. Une liste dans `value` représente un groupe, selon le format ci-dessous.
 

@@ -297,7 +297,7 @@ Une erreur HTTP provoque une exception dans le code : consultez l'historique du 
 
 ## Préparer une Revue avancée depuis le Code personnalisé
 
-Dans la série 26.12.x, **Revue avancée** convertit automatiquement la sortie d'Extraction. Ajoutez une étape **Code personnalisé** seulement pour construire des résultats personnalisés, par exemple pour remplacer des valeurs, demander une vérification, appliquer une couleur ou fournir un identifiant externe.
+**Revue avancée** convertit automatiquement la sortie d'Extraction. Ajoutez une étape **Code personnalisé** seulement pour construire des résultats personnalisés, par exemple pour remplacer des valeurs, demander une vérification, appliquer une couleur ou fournir un identifiant externe.
 
 Consultez [Préparer des résultats personnalisés dans le module Revue avancée](revue-avancee.md#preparer-des-resultats-personnalises-2612x) pour l'exemple Python complet, les types de valeurs acceptés, les groupes et la priorité des expressions.
 
