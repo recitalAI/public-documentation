@@ -17,7 +17,7 @@ Deux niveaux d'accès au registre OCI qui héberge le dépôt sont distingués :
 - **lecture seule** : consulter, synchroniser et installer les Blueprints ;
 - **lecture et écriture** : mêmes actions, avec en plus la publication, la modification et la suppression de Blueprints.
 
-La Suite détecte si les identifiants du dépôt autorisent l'écriture. Un dépôt concerné affiche alors **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
+La Suite détecte si les identifiants du dépôt autorisent l'écriture. S'ils ne l'autorisent pas, le dépôt affiche **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
 
 ## Objets pris en charge
 
@@ -38,7 +38,7 @@ Les fournisseurs OCR et LLM ne sont pas exportés avec leurs identifiants ou leu
 
 ## Configurer un dépôt
 
-Depuis la sidebar, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
+Dans le menu latéral, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
 
 1. Cliquez sur **Créer un dépôt de blueprints**.
 2. Saisissez un **Nom** pour identifier le dépôt dans la Suite.
