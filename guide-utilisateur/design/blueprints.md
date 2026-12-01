@@ -4,6 +4,10 @@ description: Partager et réutiliser des configurations reciTAL entre environnem
 
 # Blueprints
 
+{% hint style="info" %}
+**Workflows et Agents de classification dans les Blueprints : disponibles à partir de la version 26.12.1.**
+{% endhint %}
+
 Un Blueprint regroupe des configurations reciTAL dans un dépôt partagé. Vous pouvez le publier une première fois, installer son contenu dans une autre organisation, puis publier de nouvelles versions. Contrairement à un export ponctuel de Workflow, le Blueprint reste consultable et réutilisable depuis son dépôt.
 
 ## Prérequis et droits
