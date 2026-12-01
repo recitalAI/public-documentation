@@ -4,7 +4,7 @@ description: Transférer des configurations entre environnements et vérifier le
 
 # Exporter et importer des configurations
 
-Les transferts décrits sur cette page sont disponibles dans la série 26.12.x. Ils permettent de déplacer des configurations entre deux organisations ou environnements, par exemple de la recette vers la production.
+Exportez puis importez des configurations pour les transférer entre deux organisations ou environnements, par exemple de la recette vers la production.
 
 Un transfert ne remplace pas la préparation de l'environnement cible : vérifiez les droits, fournisseurs, connexions, Ressources et secrets nécessaires avant d'activer la configuration importée.
 
@@ -92,7 +92,7 @@ Pour contrôler explicitement la réutilisation ou la mise à jour par nom, util
 
 ## Automatiser le transfert d'un Workflow avec l'API
 
-Authentifiez-vous comme indiqué dans [Authentification](../../integration-api/authentification.md).
+Authentifiez-vous comme indiqué dans [Authentification](../integration-api/authentification.md).
 
 | Méthode et route | Paramètres et réponse |
 | --- | --- |
@@ -144,4 +144,4 @@ Avant d'activer ou d'utiliser la configuration importée :
 6. vérifiez les Agents, modèles, files de revue et sous-Workflows réutilisés ou mis à jour ;
 7. exécutez un test avec des documents représentatifs avant l'activation et avant toute utilisation en production.
 
-Pour distribuer une configuration réutilisable depuis un dépôt plutôt que pour réaliser un transfert ponctuel, consultez [Blueprints](blueprints.md).
+Pour distribuer une configuration réutilisable depuis un dépôt plutôt que pour réaliser un transfert ponctuel, consultez [Blueprints](../guide-utilisateur/design/blueprints.md).

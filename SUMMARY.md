@@ -58,7 +58,6 @@
     * [Connexion boîte mail](workflow/connexion-boite-mail.md)
     * [Ressources](ressources/README.md)
   * [Blueprints](guide-utilisateur/design/blueprints.md)
-  * [Exporter et importer des configurations](guide-utilisateur/design/import-export.md)
 * [🏭 Production](guide-utilisateur/production/README.md)
   * [Review](production/review.md)
   * [Activité](production/activite.md)
@@ -89,6 +88,7 @@
 * [Connection avec OpenID Connect (OIDC)](autres/connection-avec-openid-connect-oidc.md)
 * [LLM et souveraineté](autres/llm-et-souverainete.md)
 * [Review avancée](autres/review-avancee.md)
+* [Exporter et importer des configurations](autres/import-export.md)
 
 ## ⚙️ Changelogs
 

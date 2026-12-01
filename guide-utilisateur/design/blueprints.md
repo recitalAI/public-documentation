@@ -102,7 +102,7 @@ Dans un dépôt accessible en écriture, utilisez **Supprimer** sur sa ligne, pu
 
 Utilisez un **Blueprint** lorsque vous voulez conserver dans un dépôt un ensemble réutilisable, éventuellement composé de plusieurs types d'objets, et en publier de nouvelles versions.
 
-Pour un échange ponctuel sous forme de fichier ZIP, suivez le [guide de transfert d'un Workflow avec ses dépendances](import-export.md#transferer-un-workflow-avec-ses-dependances-depuis-linterface).
+Pour un échange ponctuel sous forme de fichier ZIP, suivez le [guide de transfert d'un Workflow avec ses dépendances](../../autres/import-export.md#transferer-un-workflow-avec-ses-dependances-depuis-linterface).
 
 ## Intégration API
 
