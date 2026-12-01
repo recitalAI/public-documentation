@@ -10,6 +10,12 @@ description: Créer une revue avancée dans une file d'attente Extract Review de
 
 Dans la série 26.12.x, placez normalement **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
 
+### Distinguer les deux formats
+
+Extraction transmet un résultat à convertir ; **Résultats personnalisés** utilise directement le format de la revue décrit dans [Format attendu en entrée](#format-attendu-en-entree).
+
+### Exemple de conversion d'un champ extrait
+
 Après la fin d'Extraction, `result['extract']` contient une enveloppe dont la clé `result` porte le résultat Extract :
 
 ```json
@@ -17,13 +23,18 @@ Après la fin d'Extraction, `result['extract']` contient une enveloppe dont la c
   "result": {
     "name": "facture-42.pdf",
     "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
-    "values": [],
+    "values": [
+      {
+        "data_point_name": "date_naissance",
+        "value": {"value": "02/01/1980", "normalized_value": "1980-01-02"}
+      }
+    ],
     "groups": []
   }
 }
 ```
 
-La conversion automatique :
+La revue reçoit la valeur normalisée `1980-01-02` pour le champ `date_naissance`. La conversion automatique :
 
 - utilise la valeur normalisée d'un champ simple lorsqu'elle existe, sinon sa valeur brute ;
 - conserve la page et les coordonnées disponibles ;
@@ -32,7 +43,7 @@ La conversion automatique :
 
 Vous n'avez donc plus à convertir manuellement la sortie native d'Extraction pour le cas courant. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
 
-## Préparer des résultats personnalisés
+## Préparer des résultats personnalisés (26.12.x)
 
 **Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Pour préparer cet objet dans une étape Python, consultez [Préparer une Revue avancée depuis le Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
 
@@ -59,6 +70,8 @@ Avec ce résultat personnalisé :
 ```
 
 la liste `values` personnalisée remplace entièrement la conversion automatique des valeurs Extract. Incluez donc tous les champs que vous souhaitez initialiser. Si la propriété `values` est absente ou vaut `null`, la conversion automatique reste utilisée ; une liste vide `[]` demande au contraire de n'envoyer aucune valeur initiale.
+
+## Format attendu en entrée
 
 ### Référence du document et identifiant externe
 
