@@ -213,7 +213,7 @@ Le dossier local `resources/` est une copie préparée pour l'exécution en cour
 | --- | --- | --- |
 | Lire | `GET /auth/api/v1/resources/files/content/` avec le paramètre `path` | Contenu de la Ressource. |
 | Créer | `POST /auth/api/v1/resources/files/` avec le paramètre facultatif `folder` | Multipart dont le champ fichier est `file_in`. La création échoue si le chemin existe déjà. |
-| Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire. Le remplacement échoue si le chemin n'existe pas. |
+| Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire (`application/octet-stream`). Le remplacement échoue si le chemin n'existe pas. |
 
 Cet exemple lit `config/compteurs.json`, incrémente le compteur `executions`, puis remplace la Ressource en encodant explicitement le JSON en UTF-8 :
 
@@ -242,7 +242,7 @@ def execute_action(job, input):
             "/auth/api/v1/resources/files/",
             params={"path": CHEMIN_RESSOURCE},
             content=contenu,
-            headers={"Content-Type": "application/json; charset=utf-8"},
+            headers={"Content-Type": "application/octet-stream"},
         )
         response.raise_for_status()
 
