@@ -166,4 +166,4 @@ Pour consulter la structure des notifications, voir [Workflow callback](structur
 
 ## Référence API
 
-Retrouvez le schéma de la route dans le [Swagger Workflow](https://extract.workflows.recital.ai/workflows/docs#/). Sur la version 26.12.8 inspectée, le schéma multipart ne reflète pas les noms de collection arbitraires acceptés par le handler.
+Retrouvez le schéma de la route dans le [Swagger Workflow](https://extract.workflows.recital.ai/workflows/docs#/). Le schéma multipart montre quelques noms de collection à titre d'exemple ; l'API accepte aussi les noms de collection de votre Workflow.
