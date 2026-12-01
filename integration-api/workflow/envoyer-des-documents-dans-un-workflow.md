@@ -158,7 +158,9 @@ Une création acceptée renvoie HTTP `200` avec le job, notamment son `id`, ses 
 
 Avec `start=true`, le handler crée d'abord le job et ses fichiers, puis appelle son démarrage avant de répondre. Le travail des étapes reste asynchrone. Une réponse `200` confirme donc la création du job, pas la réussite de son traitement ; vérifiez `status` et suivez le job dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow. Les notifications `success` et `failure` permettent aussi de suivre son résultat.
 
-Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage.
+<a id="envoyer-des-fichiers-a-un-job-existant"></a>
+
+Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
 
 Pour consulter la structure des notifications, voir [Workflow callback](structure-des-resultats-du-workflow.md).
 
