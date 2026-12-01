@@ -6,6 +6,14 @@ description: Créer une revue avancée dans une file d'attente Extract Review de
 
 **Dépendance produit : Extract Review.** Le module **Revue avancée** crée un document dans une file d'attente de revue puis suspend le Workflow jusqu'à sa validation ou son recyclage. Pour le fonctionnement des files, consultez [Revue avancée](../../autres/review-avancee.md).
 
+## Préparer des résultats personnalisés (26.12.x)
+
+À partir de la série 26.12.x, la Revue avancée peut utiliser par défaut le résultat d'Extract. Vous pouvez également fournir une expression **Résultats personnalisés** contenant une liste `values` au format de revue. Cette liste remplace les valeurs déduites automatiquement : incluez tous les champs que vous souhaitez transmettre.
+
+Pour construire cette liste dans une étape Python, consultez [Préparer une Revue avancée depuis le Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise). Les valeurs peuvent inclure `color` (format `#RRGGBB`) et `review_message` associé à `require_review: true`.
+
+Le contrat manuel ci-dessous décrit le format historique documenté pour l'entrée de la revue.
+
 ## Format attendu en entrée
 
 **Expression d'entrée** doit renvoyer un objet décrivant la revue, et non une liste de valeurs ou le résultat natif d'Extraction. L'expression par défaut est `data['advanced-review']`.
