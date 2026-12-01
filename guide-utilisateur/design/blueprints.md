@@ -19,6 +19,8 @@ Deux niveaux d'accès au registre OCI qui héberge le dépôt sont distingués :
 
 La Suite détecte si les identifiants du dépôt autorisent l'écriture. S'ils ne l'autorisent pas, le dépôt affiche **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
 
+Selon la configuration de l'environnement, reciTAL fournit un dépôt par défaut en lecture seule. Ce dépôt permet à reciTAL de partager des configurations prêtes à l'emploi, dites « sur étagère », par exemple des modèles, des Agents et des Workflows. Son contenu peut varier selon l'environnement : consultez le dépôt dans l'onglet **Dépôts**, puis ouvrez un Blueprint pour vérifier les objets qu'il contient. Vous pouvez synchroniser ce dépôt et installer ses Blueprints, mais pas y publier, modifier ou supprimer un Blueprint.
+
 ## Objets pris en charge
 
 Un Blueprint peut contenir un ou plusieurs objets parmi les types suivants :
