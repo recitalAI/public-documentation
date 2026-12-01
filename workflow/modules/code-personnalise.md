@@ -297,34 +297,53 @@ Une erreur HTTP provoque une exception dans le code : consultez l'historique du 
 
 ## Préparer une Revue avancée depuis le Code personnalisé
 
-Dans la série 26.12.x, vous pouvez préparer des valeurs personnalisées pour le module **Revue avancée** et accompagner une valeur d'une couleur ou d'une consigne de vérification. Pour cela, utilisez une étape **Code personnalisé** après Extraction, puis transmettez les données renvoyées à la revue.
+Dans la série 26.12.x, **Revue avancée** convertit automatiquement la sortie d'Extraction. Ajoutez une étape **Code personnalisé** entre Extraction et Revue avancée seulement si vous devez remplacer des valeurs, demander une vérification, appliquer une couleur ou fournir un identifiant externe.
 
 ### Exemple : demander la vérification d'une date
 
-Cet exemple suppose qu'une étape précédente a produit un champ `date_naissance` dans les données du Workflow et que la file de revue contient un champ nommé `date_naissance`. Définissez **Expression d'entrée** sur `data['date_naissance']`, sans itération :
+Cet exemple suppose que l'étape **Extraction** utilise la **Clé de sortie** `extract` et que la file de revue contient un champ `date_naissance`. Dans **Code personnalisé**, définissez **Expression d'entrée** sur `data['extract']['result']`, sans itération :
 
 ```python
 def execute_action(job, input):
+    date_naissance = next(
+        value for value in input["values"]
+        if value["data_point_name"] == "date_naissance"
+    )
+    extracted_value = date_naissance["value"]
+    value = extracted_value.get("normalized_value")
+    if value is None:
+        value = extracted_value.get("value")
+
     return StepActionType.done, {
         "review_personnalisee": {
+            "external_id": f"workflow-job-{job.id}",
             "values": [
                 {
                     "data_point_config_name": "date_naissance",
-                    "value": input,
+                    "value": value,
+                    "page_nb": extracted_value.get("page_nb"),
+                    **(extracted_value.get("location") or {}),
                     "require_review": True,
                     "review_message": "Vérifier la date sur la pièce d’identité.",
                     "color": "#3366CC",
                 }
-            ]
+            ],
         }
     }
 ```
 
-Dans l'étape **Revue avancée**, utilisez `data['review_personnalisee']` comme expression **Résultats personnalisés**. Conservez une entrée Extraction qui permet d'identifier le document à revoir : le code ci-dessus prépare les valeurs, il ne crée ni ne sélectionne le document.
+Configurez ensuite **Revue avancée** ainsi :
 
-La liste personnalisée remplace les valeurs déduites automatiquement d'Extract. Pour conserver d'autres champs dans la revue, incluez-les également dans la liste. Une couleur est facultative ; un état d'erreur ou d'avertissement peut prendre le dessus. Pour afficher une consigne de vérification personnalisée, associez `review_message` à `require_review: True`.
+| Paramètre | Expression |
+| --- | --- |
+| Résultat d'extraction | `result['extract']` |
+| Résultats personnalisés | `result['review_personnalisee']` |
 
-Testez le Workflow et ouvrez le document dans la file pour vérifier la valeur, la couleur et la consigne. Consultez le [module Revue avancée](revue-avancee.md) pour le format des champs et des occurrences de groupes.
+Le résultat Extraction fournit la référence et le nom du document. L'objet personnalisé est fusionné par-dessus : ici, `external_id` est ajouté et `values` remplace toute la conversion automatique. Cet exemple convient donc à un layout limité à `date_naissance`. Pour conserver d'autres champs simples ou des groupes, ajoutez-les aussi à `values` au [format attendu par Revue avancée](revue-avancee.md#valeurs-simples-et-groupes).
+
+`require_review: True` affiche la consigne tant que la valeur n'a pas été modifiée. Une erreur, un avertissement ou cette vérification en attente prend le dessus sur la couleur personnalisée. Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
+
+Testez le Workflow, ouvrez le document dans la file et vérifiez la référence, l'identifiant externe, la valeur et la consigne. Consultez le [module Revue avancée](revue-avancee.md) pour la priorité des expressions, les groupes et la sortie après validation ou recyclage.
 
 ## Interroger un référentiel externe avec `requests`
 
