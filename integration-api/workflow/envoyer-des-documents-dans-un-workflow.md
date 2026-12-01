@@ -98,9 +98,9 @@ Par exemple, `webhook_events=success,failure` limite les notifications aux deux 
 
 Les paramètres étant placés dans l'URL de création, traitez `webhook_token` et les valeurs sensibles avec les précautions adaptées aux journaux et outils intermédiaires de votre environnement. Les en-têtes HTTP de l'appel API (`headers` dans les exemples) authentifient l'appel à reciTAL ; les paramètres `webhook_*` configurent l'appel sortant vers votre service.
 
-## Exemple complet
+### Exemple : créer un job avec des notifications personnalisées
 
-Cet exemple combine les données initiales, plusieurs fichiers, une référence de fichier existante, les options d'exécution et une notification authentifiée par paramètre de requête. Remplacez ou retirez `parent_id` et `references` s'ils ne correspondent pas à votre scénario.
+Cet exemple complet combine les données initiales, plusieurs fichiers, une référence de fichier existante, les options d'exécution et une notification authentifiée par paramètre de requête. Remplacez ou retirez `parent_id` et `references` s'ils ne correspondent pas à votre scénario.
 
 ```python
 import json
