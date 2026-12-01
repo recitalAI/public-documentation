@@ -45,7 +45,7 @@ Vous n'avez donc plus à convertir manuellement la sortie native d'Extraction po
 
 ## Préparer des résultats personnalisés (26.12.x)
 
-**Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Pour préparer cet objet dans une étape Python, consultez [Préparer une Revue avancée depuis le Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
+**Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
 
 Par exemple, si Code personnalisé renvoie une clé `review_personnalisee`, configurez :
 
@@ -69,7 +69,46 @@ Avec ce résultat personnalisé :
 }
 ```
 
-la liste `values` personnalisée remplace entièrement la conversion automatique des valeurs Extract. Incluez donc tous les champs que vous souhaitez initialiser. Si la propriété `values` est absente ou vaut `null`, la conversion automatique reste utilisée ; une liste vide `[]` demande au contraire de n'envoyer aucune valeur initiale.
+la liste `values` personnalisée remplace entièrement la conversion automatique des valeurs Extract. Incluez donc toutes les valeurs extraites que vous souhaitez conserver. Si la propriété `values` est absente ou vaut `null`, la conversion automatique reste utilisée. Une liste vide `[]` désactive cette conversion ; les champs sont alors initialisés par le layout, avec leur valeur par défaut ou sans valeur.
+
+### Exemple complet avec Code personnalisé
+
+Cet exemple suppose que l'étape **Extraction** utilise la **Clé de sortie** `extract` et que la file contient un champ `date_naissance`. Dans **Code personnalisé**, définissez **Expression d'entrée** sur `data['extract']['result']`, sans itération :
+
+```python
+def execute_action(job, input):
+    date_naissance = next(
+        value for value in input["values"]
+        if value["data_point_name"] == "date_naissance"
+    )
+    extracted_value = date_naissance["value"]
+    value = extracted_value.get("normalized_value")
+    if value is None:
+        value = extracted_value.get("value")
+
+    return StepActionType.done, {
+        "review_personnalisee": {
+            "external_id": f"workflow-job-{job.id}",
+            "values": [
+                {
+                    "data_point_config_name": "date_naissance",
+                    "value": value,
+                    "page_nb": extracted_value.get("page_nb"),
+                    **(extracted_value.get("location") or {}),
+                    "require_review": True,
+                    "review_message": "Vérifier la date sur la pièce d’identité.",
+                    "color": "#3366CC",
+                }
+            ],
+        }
+    }
+```
+
+Le résultat Extraction fournit la référence et le nom du document. L'objet personnalisé ajoute `external_id` et sa propriété `values` remplace la conversion automatique. Les autres champs du layout restent présents, mais leurs valeurs extraites ne sont pas conservées : ajoutez-les à `values` si nécessaire.
+
+`require_review: True` affiche la consigne tant que la valeur n'a pas été modifiée. Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
+
+Testez le Workflow, ouvrez le document dans la file et vérifiez la référence, l'identifiant externe, la valeur et la consigne.
 
 ## Format attendu en entrée
 
@@ -90,19 +129,52 @@ Sans entrée Extraction, **Résultats personnalisés** doit au minimum fournir u
 
 ### Valeurs simples et groupes
 
-Chaque élément de `values` désigne un champ du layout par `data_point_config_name`. Pour un champ simple, `value` accepte une chaîne, un nombre, un booléen, une date ISO 8601 ou `null`.
+Chaque élément de `values` désigne un champ du layout par `data_point_config_name`. Le `data_type` configuré dans le layout détermine la conversion et le rendu de `value`.
 
-Les propriétés facultatives d'une valeur sont :
+#### Types de valeur
+
+Utilisez les formats canoniques suivants :
+
+| `data_type` du layout | Format JSON recommandé et exemple valide | Conversion et rendu |
+| --- | --- | --- |
+| `string` | Chaîne : `"FA-0042"` | Conservée comme texte. Le layout peut l'afficher dans une zone de texte ou dans une liste de sélection. |
+| `integer` | Entier JSON : `120` | Converti en entier. Le champ accepte la saisie et les calculs numériques dans l'interface. |
+| `float` | Nombre JSON avec un point décimal : `120.5` | Converti en nombre décimal. N'ajoutez ni séparateur de milliers, ni symbole monétaire, ni unité. |
+| `date` | Date ISO 8601 : `"2026-11-10"` | Convertie en timestamp Unix en secondes, puis affichée dans un sélecteur de date au format `AAAA-MM-JJ`. Une date-heure ISO 8601 ou un timestamp Unix en secondes sont aussi acceptés. |
+| `boolean` | Booléen JSON : `true` ou `false` | Converti en booléen. Le layout peut l'afficher comme case à cocher ou interrupteur. |
+
+Le schéma d'entrée tolère aussi plusieurs conversions génériques : chaînes numériques pour `integer` et `float`, chaînes `true`, `1`, `yes`, `false`, `0` ou `no` pour `boolean`, et timestamps numériques pour `date`. Cette tolérance ne constitue pas un format recommandé : la conversion est non stricte et une valeur non convertible peut être conservée telle quelle au lieu d'être refusée. Utilisez le type JSON canonique du tableau et validez le résultat dans la file.
+
+Le `input_type` du layout choisit le composant d'interface ; il ne crée pas de type de donnée supplémentaire :
+
+- `text` : saisie textuelle, ou sélecteur de date lorsque `data_type` vaut `date` ;
+- `select` : liste d'options ; `value` contient la clé de l'option, pas son libellé ;
+- `checkbox` et `toggle` : contrôles booléens, à utiliser avec `true` ou `false`.
+
+Pour tous les types :
+
+- `"value": null` fournit explicitement une valeur vide ;
+- si `value` est absent de l'élément, il vaut également `null` ;
+- si l'élément du champ est absent de `values`, le layout initialise ce champ avec sa valeur par défaut ou sans valeur. Cas particulier de la version 26.12.8 : un champ `date` absent et sans valeur par défaut est initialisé au timestamp Unix `0`, affiché comme `1970-01-01`. Fournissez explicitement `"value": null` pour laisser une date vide.
+
+Un objet JSON n'est pas une valeur simple prise en charge. Une liste dans `value` représente un groupe, selon le format ci-dessous.
+
+#### Propriétés d'une valeur
+
+Les propriétés facultatives sont :
 
 - `page_nb` : numéro de page entier à partir de **1** ;
-- `x_min`, `x_max`, `y_min`, `y_max` : coordonnées entre **0 et 1**, directement dans l'élément ;
-- `index` : indice d'occurrence, **0** par défaut ;
+- `x_min`, `x_max`, `y_min`, `y_max` : coordonnées entre **0 et 1**, directement dans l'élément. Chaque minimum doit être inférieur ou égal au maximum correspondant. Pour afficher une zone exploitable, fournissez les quatre coordonnées avec `page_nb` ;
+- `index` : indice d'occurrence entier, **0** par défaut. Utilisez des indices positifs ou nuls ;
 - `require_review` : demande une vérification manuelle lorsqu'il vaut `true` ;
-- `review_message` : consigne affichée pendant cette vérification ;
+- `review_message` : consigne affichée pour cette vérification. Sans `require_review: true`, le message est conservé mais la vérification n'est pas activée ;
 - `color` : couleur de cellule au format hexadécimal `#RRGGBB` ;
-- `callback_metadata` et `options` : métadonnées facultatives.
+- `callback_metadata` : objet de métadonnées renvoyé avec la valeur ;
+- `options` : objet d'options dynamiques, par exemple `{"Y": "Oui", "N": "Non"}`. Pour une liste de sélection, `value` doit alors être une clé comme `"Y"`.
 
-Pour une occurrence de groupe, fournissez un élément parent dont `value` contient les champs enfants. Utilisez un parent par occurrence et un `index` distinct :
+#### Groupes et indices
+
+Pour une occurrence de groupe, fournissez un élément parent dont `value` contient les champs enfants. Utilisez le nom du groupe sur le parent, un parent par occurrence et un `index` distinct. L'indice du parent est appliqué à tous ses enfants :
 
 ```json
 {
@@ -117,9 +189,23 @@ Pour une occurrence de groupe, fournissez un élément parent dont `value` conti
         },
         {
           "data_point_config_name": "montant",
-          "value": 120,
+          "value": 120.5,
           "require_review": true,
           "review_message": "Comparer le montant au contrat."
+        }
+      ]
+    },
+    {
+      "data_point_config_name": "lignes",
+      "index": 1,
+      "value": [
+        {
+          "data_point_config_name": "designation",
+          "value": "Support"
+        },
+        {
+          "data_point_config_name": "montant",
+          "value": 40
         }
       ]
     }
@@ -127,11 +213,11 @@ Pour une occurrence de groupe, fournissez un élément parent dont `value` conti
 }
 ```
 
-Adaptez les noms au layout de la file. Un champ simple inconnu n'est pas créé et génère un avertissement sur le document. Une référence inexistante, un type incompatible, une couleur invalide ou des coordonnées incohérentes peuvent empêcher la création ou l'initialisation de la revue.
+Adaptez les noms et les types au layout de la file. Un champ simple inconnu n'est pas créé et génère un avertissement sur le document. Une référence inexistante, une valeur refusée par le schéma, une couleur invalide ou des coordonnées incohérentes peuvent empêcher la création ou l'initialisation de la revue.
 
 ### Couleurs et vérification manuelle
 
-`require_review: true` place la valeur en attente de vérification et affiche `review_message` dans l'infobulle. Après modification de la valeur par un opérateur, cette vérification est considérée comme traitée.
+`require_review: true` place la valeur en attente de vérification et affiche `review_message` dans l'infobulle. Après modification de la valeur par un opérateur, la vérification passe à l'état traité ; la consigne reste consultable dans l'infobulle.
 
 La couleur personnalisée est utilisée seulement lorsqu'aucun état visuel prioritaire ne s'applique. Les erreurs de règles, les avertissements et une vérification manuelle encore en attente prennent donc le dessus sur `color`.
 
