@@ -132,3 +132,7 @@
 ## 📧 Contact
 
 * [Nous contacter](contact/nous-contacter.md)
+
+## TEST — Ne pas publier
+
+* [Indicateurs de version (prototype)](test-indicateurs-version.md)
