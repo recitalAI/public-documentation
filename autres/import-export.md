@@ -10,6 +10,8 @@ Un transfert ne remplace pas la préparation de l'environnement cible : vérifie
 
 ## Transférer un Workflow avec ses dépendances depuis l'interface
 
+Le bundle est une archive ZIP qui regroupe le Workflow et ses dépendances. Vous devez disposer de droits d'administration dans l'organisation source pour l'exporter et dans l'organisation cible pour l'importer.
+
 ### Exporter le bundle
 
 1. Ouvrez la liste des Workflows.
@@ -26,10 +28,10 @@ La détection parcourt récursivement les étapes **Workflow** et analyse les r�
 
 1. Dans la liste des Workflows de l'environnement cible, cliquez sur **Importer un workflow**.
 2. Dans **Import**, choisissez **Workflow + dépendances (.zip)**.
-3. Sélectionnez l'archive et, si nécessaire, saisissez un autre nom pour le Workflow principal.
-4. Laissez **Mettre à jour les workflows et objets existants** décoché pour réutiliser les objets de même nom sans les modifier. Cochez cette option uniquement après avoir examiné les collisions décrites ci-dessous.
-5. Lancez l'import.
-6. Dans le rapport **Workflow importé avec ses dépendances**, contrôlez les sections **Créés**, **Mis à jour**, **Réutilisés (le même nom existe déjà)** et **Avertissements**.
+3. Renseignez **Nom du workflow**. Sans mise à jour, choisissez un nom qui n'est pas déjà utilisé par un Workflow actif ou en brouillon dans la cible.
+4. Laissez **Mettre à jour les workflows et objets existants** décoché, sauf si vous souhaitez modifier les objets correspondants. Consultez d'abord les [règles de collision](#resolution-des-references-et-collisions) : l'option peut remplacer un brouillon en cours et modifier dès l'import des Agents, des files ou des Ressources déjà utilisés par d'autres Workflows.
+5. Cliquez sur **Sélectionner le fichier (.zip)** et choisissez l'archive. La sélection lance l'import.
+6. Dans le rapport **Workflow importé avec ses dépendances**, contrôlez les sections affichées : **Créés**, **Mis à jour**, **Réutilisés (le même nom existe déjà)** et **Avertissements**.
 7. Ouvrez le Workflow importé, corrigez les références ou configurations signalées, puis activez sa version brouillon après vos tests.
 
 Le Workflow principal est importé comme brouillon. Un sous-Workflow nouvellement créé est actif s'il est valide ; un Workflow invalide reste en brouillon et apparaît dans les avertissements.
@@ -46,11 +48,11 @@ Le Workflow principal est importé comme brouillon. Un sous-Workflow nouvellemen
 | Ressources | Les fichiers détectés dans les étapes Python et les fichiers ajoutés dans **Objets supplémentaires** sont inclus. |
 | Fournisseurs OCR et LLM | Ils sont référencés par leur nom afin d'être recherchés dans l'organisation cible. Leur configuration et leurs identifiants ne sont pas exportés. |
 
-Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible.
+Le bundle n'inclut pas les documents traités, les jobs ni les secrets configurés chez les fournisseurs. Avant de partager le ZIP, vérifiez que le code et les Ressources incluses ne contiennent pas de secrets. Dans la cible, vérifiez les connexions et les valeurs que reciTAL ne réécrit pas, par exemple un UUID codé dans une étape **Code personnalisé**.
 
 ## Résolution des références et collisions
 
-Les identifiants internes changent entre organisations. Lors de l'import, reciTAL remappe les références détectées vers les objets importés ou trouvés dans la cible.
+À l'import, reciTAL raccorde les références prises en charge aux objets importés ou trouvés dans la cible. Le Workflow principal ne peut pas porter le même nom qu'un sous-Workflow de l'archive, même avec la mise à jour activée.
 
 ### Sans mise à jour
 
@@ -70,7 +72,7 @@ Les identifiants internes changent entre organisations. Lors de l'import, reciTA
 - une Ressource différente au même chemin est remplacée par celle du bundle ;
 - un élément importé sous un nouveau nom est créé.
 
-Les fournisseurs OCR et LLM personnalisés sont résolus par nom. S'ils sont absents, l'import peut conserver le Workflow en brouillon, retirer une référence facultative ou utiliser les paramètres OCR par défaut selon le cas. Le rapport d'import indique le comportement appliqué : ne l'ignorez pas.
+Le fournisseur OCR et le modèle LLM personnalisé référencés sont recherchés par nom dans la cible. Si l'un manque, consultez le rapport : selon le cas, l'import peut conserver le Workflow en brouillon, retirer une référence facultative ou utiliser les paramètres OCR par défaut.
 
 ## Transférer un Agent depuis l'interface
 
@@ -92,21 +94,21 @@ Pour contrôler explicitement la réutilisation ou la mise à jour par nom, util
 
 ## Automatiser le transfert d'un Workflow avec l'API
 
-Authentifiez-vous comme indiqué dans [Authentification](../integration-api/authentification.md).
+Utilisez un jeton autorisé dans l'organisation où vous effectuez l'opération (voir [Authentification](../integration-api/authentification.md)). Dans les routes ci-dessous, `{workflow_id}` est l'identifiant numérique d'une version du Workflow, et non son UUID.
 
 | Méthode et route | Paramètres et réponse |
 | --- | --- |
 | `GET /workflows/api/v1/workflows/bundle/{workflow_id}/dependencies/` | Renvoie `workflows`, `objects`, `references`, `resources` et `warnings`. |
 | `GET /workflows/api/v1/workflows/bundle/resources/` | Liste les chemins de Ressources exportables. `name_filter` est facultatif ; `limit` vaut `100` et `offset` vaut `0` par défaut. Le total est fourni dans `X-Total-Count`. |
 | `POST /workflows/api/v1/workflows/bundle/{workflow_id}/export/` | Corps JSON facultatif : `extra`, liste d'objets `{ "type", "id" }`, et `resources`, liste de chemins supplémentaires. `callback_url` est un paramètre de requête facultatif. Réponse `202` : `{ "export_id": "…" }`. |
-| `GET /workflows/api/v1/workflows/bundle/exports/{export_id}/` | Télécharge le ZIP lorsqu'il est prêt. Renvoie `404` pendant la préparation et `400` avec la cause si l'export a échoué. Le téléchargement ne peut être effectué qu'une fois. |
+| `GET /workflows/api/v1/workflows/bundle/exports/{export_id}/` | Télécharge le ZIP lorsqu'il est prêt. Renvoie `404` si le ZIP n'est pas disponible, notamment pendant sa préparation, et `400` avec la cause si l'export a échoué. Le téléchargement ne peut être effectué qu'une fois. |
 | `POST /workflows/api/v1/workflows/bundle/import/` | Multipart : `bundle_file` obligatoire, `name` facultatif et `update=false` par défaut. Réponse `201` avec `workflow`, `workflows`, `objects`, `resources` et `warnings`. Renvoie notamment `409` en cas de collision du Workflow principal sans mise à jour. |
 
 Les valeurs acceptées dans `extra[].type` sont `extraction_agent`, `classification_agent`, `classification_model` et `review_queue`. Ajoutez les Ressources séparément dans `resources` avec leur chemin relatif.
 
 ## Contrats API des transferts indépendants
 
-Tous les imports ci-dessous renvoient un résultat avec `id`, `name`, `created`, `updated` et `warnings`, sauf indication contraire.
+Les imports Classify et Revue renvoient `200` avec `id`, `name`, `created`, `updated` et `warnings`. L'import Extract est asynchrone et renvoie `202`.
 
 ### API de transfert d'un Agent d'extraction
 
@@ -115,6 +117,8 @@ Tous les imports ci-dessous renvoient un résultat avec `id`, `name`, `created`,
 | `GET /extract/api/v1/system_2/document_type/prepare/{document_type_id}/` | `with_files` est un booléen de requête obligatoire. `send_notification=true` par défaut et `callback_url` est facultatif. La réponse `200` contient `filename` et lance la préparation. |
 | `GET /extract/api/v1/system_2/document_type/download/{document_type_id}/` | Télécharge le ZIP préparé. Renvoie `404` tant qu'il n'est pas disponible ; l'archive stockée est supprimée après téléchargement. |
 | `POST /extract/api/v1/system_2/document_type/import` | Multipart : `zipfile` obligatoire. Fournissez au plus un de `extraction_agent_id`, `existing_name` ou `document_type_name`. `references` accepte une chaîne JSON pour les références par nom ; `send_notification` est un paramètre de requête. Réponse `202` : l'Agent est créé ou sélectionné immédiatement, puis rempli de façon asynchrone. |
+
+Pour créer un Agent d'extraction, renseignez `document_type_name` ou omettez les trois sélecteurs pour reprendre le nom de l'archive. Un nom déjà pris en création renvoie `409`. Pour mettre à jour un Agent, utilisez `extraction_agent_id` ou `existing_name` (nom de l'Agent actif). Cette route d'import exige des droits d'administration. La réponse `202` ne garantit pas que l'Agent est prêt à être utilisé.
 
 ### API de transfert d'un Agent ou modèle de classification
 
@@ -127,6 +131,8 @@ Tous les imports ci-dessous renvoient un résultat avec `id`, `name`, `created`,
 
 ### API de transfert d'une file de revue
 
+Ces deux opérations exigent des droits d'administration. À l'import, transmettez la configuration JSON exportée dans `data`. Sans mise à jour, une file de même nom est réutilisée sans modification.
+
 | Méthode et route | Contrat |
 | --- | --- |
 | `GET /extract-review/api/v1/queues/{queue_id}/export/` | Renvoie la configuration JSON, sans documents ni valeurs. `queue_version_id` permet de choisir une version ; sans ce paramètre, l'export utilise la version active ou, à défaut, la plus récente. |
@@ -138,10 +144,12 @@ Avant d'activer ou d'utiliser la configuration importée :
 
 1. examinez toutes les sections du rapport et tous les avertissements ;
 2. ouvrez chaque Workflow resté en brouillon et vérifiez sa validité ;
-3. confirmez que les fournisseurs OCR et LLM attendus existent sous le même nom et utilisent les bons identifiants ;
+3. confirmez que le fournisseur OCR attendu existe sous le même nom et que le modèle LLM référencé est configuré dans la cible ;
 4. vérifiez les connexions, URL, boîtes mail et secrets propres à la cible ;
 5. contrôlez les Ressources créées, conservées ou remplacées, en particulier les fichiers de configuration ;
 6. vérifiez les Agents, modèles, files de revue et sous-Workflows réutilisés ou mis à jour ;
 7. exécutez un test avec des documents représentatifs avant l'activation et avant toute utilisation en production.
+
+Si l'import échoue, vérifiez les Agents, modèles et files déjà importés avant de relancer l'opération.
 
 Pour distribuer une configuration réutilisable depuis un dépôt plutôt que pour réaliser un transfert ponctuel, consultez [Blueprints](../guide-utilisateur/design/blueprints.md).

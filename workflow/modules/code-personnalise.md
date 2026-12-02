@@ -163,7 +163,7 @@ Définissez **Expression d'entrée** sur `data['montant']`. Respectez la casse e
 
 ## Adapter la configuration entre plusieurs environnements
 
-Pour garder le même **Code personnalisé** (Custom Code) entre un environnement de développement et un environnement de production (dev / prod), séparez du code les valeurs de configuration **non sensibles** : UUID du Workflow cible, adresse d'une API externe ou seuil de traitement. Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
+Pour garder le même **Code personnalisé** (Custom Code) entre un environnement de développement et un environnement de production (dev / prod), séparez du code les valeurs de configuration **non sensibles** : UUID du Workflow cible, adresse d'une API externe ou seuil de traitement. Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Si le ZIP inclut `config/environnement.json`, le fichier déjà présent à ce chemin dans la cible est conservé par défaut. Si vous activez la mise à jour, les valeurs source peuvent remplacer celles de la cible. Consultez les [règles de collision à l'import](../../autres/import-export.md#resolution-des-references-et-collisions).
 
 Par exemple, dans l'organisation de développement, le contenu de `config/environnement.json` peut être :
 
@@ -215,7 +215,11 @@ Le dossier local `resources/` est une copie préparée pour l'exécution en cour
 | Créer | `POST /auth/api/v1/resources/files/` avec le paramètre facultatif `folder` | Multipart dont le champ fichier est `file_in`. La création échoue si le chemin existe déjà. |
 | Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire (`application/octet-stream`). Le remplacement échoue si le chemin n'existe pas. |
 
-Cet exemple lit `config/compteurs.json`, incrémente le compteur `executions`, puis remplace la Ressource en encodant explicitement le JSON en UTF-8 :
+Dans une organisation de test, créez une Ressource dédiée `config/compteurs.json` contenant `{"executions": 0}`. Réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**.
+
+Même dans un job de test, le client peut modifier les Ressources partagées de l'organisation. N'exécutez pas cet exemple si d'autres jobs ou utilisateurs peuvent écrire dans ce fichier en même temps : le `PUT` remplace le fichier entier et peut écraser leurs modifications.
+
+Cet exemple incrémente le compteur `executions` et enregistre le JSON en UTF-8 :
 
 ```python
 import json
@@ -234,7 +238,9 @@ def execute_action(job, input):
         )
         response.raise_for_status()
         compteurs = json.loads(response.content.decode("utf-8"))
-        compteurs["executions"] = int(compteurs.get("executions", 0)) + 1
+        if not isinstance(compteurs, dict) or type(compteurs.get("executions")) is not int:
+            raise ValueError("La Ressource doit contenir un compteur 'executions' entier.")
+        compteurs["executions"] += 1
 
         texte = json.dumps(compteurs, ensure_ascii=False, indent=2) + "\n"
         contenu = texte.encode("utf-8")
@@ -249,11 +255,11 @@ def execute_action(job, input):
     return StepActionType.done, {"compteur_executions": compteurs["executions"]}
 ```
 
-Définissez **Expression d'entrée** sur `None` et désactivez l'itération. Créez d'abord la Ressource `config/compteurs.json` avec un objet JSON tel que `{"executions": 0}`. Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation : ce code remplace un fichier partagé et persistant, pas seulement une copie locale. Limitez cette opération aux Workflows autorisés et évitez des exécutions simultanées qui pourraient lire la même valeur puis écraser leurs modifications respectives. La copie déjà présente dans `resources/` pendant l'exécution courante n'est pas actualisée après le `PUT` ; les exécutions suivantes reçoivent la version persistée.
+Vérifiez le compteur dans l'espace **Ressources** ou dans `data['compteur_executions']`. La copie déjà présente dans `resources/` n'est pas actualisée après le `PUT` ; une exécution suivante charge le contenu enregistré.
 
 ### Joindre au job un fichier généré par le code
 
-Pour joindre un fichier texte au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id` :
+Pour joindre un rapport au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id`. Cet exemple suppose qu'une étape précédente a produit un total numérique : définissez **Expression d'entrée** sur `data['total']` et désactivez **Itérer sur l'entrée**.
 
 ```python
 from librecital import Client
@@ -273,7 +279,7 @@ def execute_action(job, input):
     }
 ```
 
-Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
+Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, passez une liste de couples comme argument `files` de `client.post()` :
 
 ```python
 files=[
@@ -282,7 +288,9 @@ files=[
 ]
 ```
 
-Après le succès du `POST`, une étape suivante peut sélectionner `files['rapports']`. Dans un autre module **Code personnalisé**, les fichiers sont disponibles sous `files/rapports/` ; par exemple, l'expression `[f.name for f in files['rapports']]`, avec l'itération activée, transmet chaque nom à ce code :
+#### Relire le rapport dans une étape suivante
+
+Dans un autre module **Code personnalisé**, définissez **Expression d'entrée** sur `[f.name for f in files['rapports']]` et activez **Itérer sur l'entrée**. Chaque appel reçoit le nom d'un fichier de la collection `rapports` et le lit sous `files/rapports/` :
 
 ```python
 from pathlib import Path
@@ -293,7 +301,7 @@ def execute_action(job, input):
     return StepActionType.done, {"rapport_lu": {"nom": input, "contenu": contenu}}
 ```
 
-Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
+Après cette étape, `data['rapport_lu']` contient la liste des rapports lus. Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
 
 ## Préparer une Revue avancée depuis le Code personnalisé
 

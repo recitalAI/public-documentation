@@ -10,13 +10,13 @@ Vous devez identifier le Workflow avec **un seul** des paramètres de requête s
 | --- | --- | --- |
 | `workflow_uuid` | Chaîne | UUID du Workflow, stable entre ses versions. La version active correspondante est utilisée. |
 | `workflow_id` | Entier | Identifiant d'une version précise du Workflow. |
-| `workflow_name` | Chaîne | Nom exact du Workflow dans l'organisation. |
+| `workflow_name` | Chaîne | Nom exact du Workflow dans l'organisation. Sélectionne sa version active. |
 
-L'absence d'identifiant ou l'utilisation simultanée de plusieurs identifiants renvoie une erreur `422`. Un Workflow introuvable renvoie `404` ; un Workflow qui ne peut pas être instancié renvoie `412`.
+L'absence d'identifiant ou l'utilisation simultanée de plusieurs identifiants renvoie une erreur `422`. Si aucune version ne correspond au sélecteur, l'API renvoie `404` ; si la version trouvée est archivée, elle renvoie `412`.
 
 ### Exemple minimal avec un fichier
 
-L'exemple suivant envoie un PDF dans la collection `file`. Le nom de la partie multipart devient le nom de la collection dans le job.
+L'exemple suivant envoie un PDF dans la collection `file`. Renseignez `RECITAL_API_TOKEN`, l'adresse de votre API, l'UUID du Workflow et le chemin du PDF. Si le Workflow lit une autre collection, remplacez `file` par son nom. Si le Workflow configure des étapes **Sources**, il doit comporter une source **API** pour démarrer depuis cet appel.
 
 ```python
 import os
@@ -51,11 +51,9 @@ Tous les paramètres du tableau suivant se transmettent dans la chaîne de requ�
 | --- | --- | --- | --- | --- |
 | `workflow_id`, `workflow_uuid` ou `workflow_name` | Entier ou chaîne | Oui, exactement un | Aucun | Sélectionne le Workflow comme décrit ci-dessus. |
 | `start` | Booléen | Non | `true` | `true` démarre le job ; `false` crée le job sans l'exécuter. Démarrez-le ensuite avec `POST /workflows/api/v1/jobs/{job_id}/start`. |
-| `delay` | Entier, en secondes | Non | Aucun | Retarde la tâche d'exécution lorsque `start=true`. Le job passe néanmoins à l'état démarré et l'événement `start` est envoyé avant ce délai. Avec `start=false`, la valeur n'est pas conservée : transmettez de nouveau `delay` lors de l'appel à `/start`. |
+| `delay` | Entier, en secondes | Non | Aucun | Retarde l'exécution des étapes lorsque `start=true`. Le passage à `running` et la tentative d'envoi de la notification `start`, si elle est configurée et retenue par le filtre, ne sont pas retardés. Avec `start=false`, la valeur n'est pas conservée : transmettez de nouveau `delay` lors de l'appel à `/start`. |
 | `custom_metadata` | Chaîne de 512 caractères au maximum | Non | `null` | Associe une valeur libre au job ; elle figure aussi dans les notifications du job. |
 | `is_test` | Booléen | Non | `false` | Marque le job comme job de test. Cette valeur figure dans les réponses, les notifications et les traces, et elle est transmise aux éventuels sous-Workflows. |
-
-Les paramètres `parent_id` et `source` sont réservés aux mécanismes internes, notamment aux sous-Workflows et à l'identification du point d'entrée. Ne les définissez pas dans une intégration cliente.
 
 ### Données initiales et fichiers
 
@@ -66,9 +64,9 @@ Le format du corps détermine la manière de transmettre les données initiales 
 | `application/json` | Le corps complet doit être un objet JSON. Un corps absent ou vide produit `{}`. Un tableau, une chaîne ou une autre valeur JSON est refusé. | Aucun fichier dans cet appel. |
 | `multipart/form-data` | Partie facultative nommée `data`, avec un nom de fichier et le type de contenu `application/json`. Son contenu doit être un objet JSON. | Toutes les autres parties doivent avoir un nom de fichier. Le nom de la partie devient la collection ; plusieurs fichiers peuvent utiliser le même nom de collection. |
 
-Les champs multipart simples sans nom de fichier ne sont pas acceptés : placez les paramètres de création dans la chaîne de requête. Les noms de fichiers contenant notamment un chemin comme `../document.pdf` sont refusés.
+Placez les paramètres de création dans la chaîne de requête. L'API renvoie `422` si les données initiales ne sont pas un objet JSON valide, et `400` notamment pour une partie fichier non vide sans nom de fichier ou un nom refusé, par exemple `../document.pdf`. Un rejet du multipart ne garantit pas qu'aucun job n'a été créé : vérifiez avant de renvoyer la requête.
 
-Le schéma OpenAPI multipart affiche seulement les collections génériques `file`, `email` et `attachments`, ainsi que `data`. Le handler accepte pourtant n'importe quel nom de collection pour les parties contenant un fichier. Le schéma est donc illustratif et non exhaustif sur ce point.
+Swagger illustre les collections `file`, `email` et `attachments`. Pour vos fichiers, utilisez le nom de la collection lue par votre Workflow ; `data` est réservé aux données initiales.
 
 ## Configurer les notifications du job
 
@@ -77,13 +75,15 @@ Les paramètres de notification sont facultatifs et se transmettent également d
 | Paramètre | Type | Défaut | Effet et interactions |
 | --- | --- | --- | --- |
 | `webhook_url` | Chaîne | `null` | URL appelée en `POST` pour les événements du job. |
-| `webhook_events` | Chaîne | `null` | Liste séparée par des virgules. Absent ou vide : tous les événements sont envoyés. La comparaison est exacte ; utilisez les valeurs ci-dessous sans espaces. |
+| `webhook_events` | Chaîne | `null` | Liste séparée par des virgules. Absent ou vide : aucun filtrage. Utilisez les noms exacts des événements, sans espaces. |
 | `webhook_token` | Chaîne | `null` | Jeton ajouté à la notification selon `webhook_auth_type`. |
 | `webhook_auth_type` | `bearer`, `header` ou `param` | `bearer` | `bearer` envoie `Bearer <jeton>` dans l'en-tête choisi ; `header` envoie le jeton brut dans cet en-tête ; `param` l'ajoute à la chaîne de requête. |
 | `webhook_auth_header` | Chaîne | `Authorization` | Nom de l'en-tête utilisé avec `bearer` ou `header`. Sans effet avec `param`. |
 | `webhook_auth_param` | Chaîne | `token` | Nom du paramètre de requête utilisé avec `param`. Sans effet avec `bearer` ou `header`. |
-| `webhook_extra_headers` | Chaîne contenant un objet JSON | `null` | En-têtes HTTP supplémentaires de la notification. Un JSON invalide est ignoré sans erreur de validation. |
-| `webhook_extra_params` | Chaîne contenant un objet JSON | `null` | Paramètres de requête supplémentaires de la notification. Un JSON invalide est ignoré sans erreur de validation. |
+| `webhook_extra_headers` | Chaîne contenant un objet JSON | `null` | En-têtes HTTP supplémentaires de la notification. |
+| `webhook_extra_params` | Chaîne contenant un objet JSON | `null` | Paramètres de requête supplémentaires de la notification. |
+
+Pour `webhook_extra_headers` et `webhook_extra_params`, transmettez un objet JSON sérialisé. Une chaîne impossible à décoder en JSON est ignorée.
 
 Les événements émis pour un job sont :
 
@@ -94,11 +94,13 @@ Les événements émis pour un job sont :
 
 Par exemple, `webhook_events=success,failure` limite les notifications aux deux événements de fin. Le filtre concerne uniquement le job créé, pas la configuration du Workflow dans l'interface.
 
+Le corps JSON de la notification contient notamment `event`, `workflow`, `job` et `step`. Retrouvez l'identifiant du job dans `job.id` et ses métadonnées dans `job.custom_metadata`. L'événement `success` contient les résultats dans `data` ; `state:change` peut y transmettre les données de l'étape. `start` et `failure` ne contiennent pas ce champ.
+
 Les paramètres étant placés dans l'URL de création, traitez `webhook_token` et les valeurs sensibles avec les précautions adaptées aux journaux et outils intermédiaires de votre environnement. Les en-têtes HTTP de l'appel API (`headers` dans les exemples) authentifient l'appel à reciTAL ; les paramètres `webhook_*` configurent l'appel sortant vers votre service.
 
 ### Exemple : créer un job avec des notifications personnalisées
 
-Cet exemple complet combine les données initiales, plusieurs fichiers, les options d'exécution et une notification authentifiée par paramètre de requête.
+Cet exemple joint deux PDF dans la même collection, transmet des données initiales et demande uniquement les notifications de fin. Adaptez `pieces_jointes` et l'URL de réception à votre intégration.
 
 ```python
 import json
@@ -120,7 +122,7 @@ params = {
     "custom_metadata": "commande-2026-0042",
     "is_test": False,
     "webhook_url": "https://integration.example/callbacks",
-    "webhook_events": "start,state:change,success,failure",
+    "webhook_events": "success,failure",
     "webhook_token": os.environ["WEBHOOK_TOKEN"],
     "webhook_auth_type": "param",
     "webhook_auth_param": "callback_token",
@@ -154,16 +156,16 @@ Pour authentifier la notification dans un en-tête plutôt que dans l'URL, utili
 
 ## Réponse et démarrage effectif
 
-Une création acceptée renvoie HTTP `200` avec le job, notamment son `id`, ses dates, le Workflow, l'étape courante, `parent_id`, `custom_metadata`, `is_test`, `state`, `status` et les données initiales dans `data`.
+HTTP `200` renvoie le job créé. Relevez son `id` pour le retrouver dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow et consultez `status` pour connaître son statut d'exécution. La réponse contient notamment `state`, l'état métier courant, et `data`, qui contient les données initiales.
 
-Avec `start=true`, le handler crée d'abord le job et ses fichiers, puis appelle son démarrage avant de répondre. Le travail des étapes reste asynchrone. Une réponse `200` confirme donc la création du job, pas la réussite de son traitement ; vérifiez `status` et suivez le job dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow. Les notifications `success` et `failure` permettent aussi de suivre son résultat.
+Avec `start=true`, l'API crée le job, enregistre les fichiers et tente de démarrer le job avant de répondre. Si une notification `start` est configurée, un échec de son envoi peut faire échouer le démarrage après la création. Les étapes s'exécutent de façon asynchrone : `200` ne garantit pas la réussite du traitement. Suivez son issue avec `success` ou `failure`.
 
 <a id="envoyer-des-fichiers-a-un-job-existant"></a>
 
-Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
+Avec `start=false`, `status` vaut `created` et `step_id` et `state` valent `null`. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
 
-Pour consulter la structure des notifications, voir [Workflow callback](structure-des-resultats-du-workflow.md).
+Pour interpréter les données de résultat, consultez la [structure des résultats du Workflow](structure-des-resultats-du-workflow.md).
 
 ## Référence API
 
-Retrouvez le schéma de la route dans le [Swagger Workflow](https://extract.workflows.recital.ai/workflows/docs#/). Le schéma multipart montre quelques noms de collection à titre d'exemple ; l'API accepte aussi les noms de collection de votre Workflow.
+Retrouvez le schéma de la route dans le [Swagger Workflow](https://extract.workflows.recital.ai/workflows/docs#/).

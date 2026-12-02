@@ -8,20 +8,16 @@ description: Partager et réutiliser des configurations reciTAL entre environnem
 **Workflows et Agents de classification dans les Blueprints : disponibles à partir de la version 26.12.1.**
 {% endhint %}
 
-Un Blueprint regroupe des configurations reciTAL dans un dépôt partagé. Vous pouvez le publier une première fois, installer son contenu dans une autre organisation, puis publier de nouvelles versions. Contrairement à un export ponctuel de Workflow, le Blueprint reste consultable et réutilisable depuis son dépôt.
+Un Blueprint est un ensemble d'objets reciTAL que vous pouvez publier dans un dépôt, puis installer dans une organisation. Par exemple, publiez un Workflow de traitement des factures avec son Agent d'extraction pour le réutiliser de la recette à la production.
 
 ## Prérequis et droits
 
 L'entrée **Blueprints** est accessible aux administrateurs de l'organisation.
 
-Deux niveaux d'accès au registre OCI qui héberge le dépôt sont distingués :
+Choisissez le dépôt selon votre objectif :
 
-- **lecture seule** : consulter, synchroniser et installer les Blueprints ;
-- **lecture et écriture** : mêmes actions, avec en plus la publication, la modification et la suppression de Blueprints.
-
-La Suite détecte si les identifiants du dépôt autorisent l'écriture. S'ils ne l'autorisent pas, le dépôt affiche **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
-
-Selon la configuration de l'environnement, reciTAL fournit un dépôt par défaut en lecture seule. Ce dépôt permet à reciTAL de partager des configurations prêtes à l'emploi, dites « sur étagère », par exemple des modèles, des Agents et des Workflows. Son contenu peut varier selon l'environnement : consultez le dépôt dans l'onglet **Dépôts**, puis ouvrez un Blueprint pour vérifier les objets qu'il contient. Vous pouvez synchroniser ce dépôt et installer ses Blueprints, mais pas y publier, modifier ou supprimer un Blueprint.
+- **Installer une configuration reciTAL.** Si votre environnement fournit le dépôt reciTAL par défaut, ouvrez-le depuis **Dépôts**. Vous pouvez consulter, synchroniser et installer les configurations sur étagère qu'il propose, par exemple des modèles, des Agents ou des Workflows. Le contenu varie selon l'environnement. Ce dépôt est en lecture seule et ses paramètres de connexion ne sont pas modifiables.
+- **Partager vos propres configurations.** Utilisez un dépôt dont les identifiants autorisent l'écriture pour publier, modifier ou supprimer des Blueprints. Si le dépôt affiche **Lecture seule**, vous pouvez y consulter, synchroniser et installer des Blueprints, mais pas les publier, les modifier ni les supprimer.
 
 ## Objets pris en charge
 
@@ -42,7 +38,7 @@ Les fournisseurs OCR et LLM ne sont pas exportés avec leurs identifiants ou leu
 
 ## Configurer un dépôt
 
-Dans le menu latéral, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
+Munissez-vous des paramètres et des identifiants du registre OCI qui héberge le dépôt. Dans le menu latéral, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
 
 1. Cliquez sur **Créer un dépôt de blueprints**.
 2. Saisissez un **Nom** pour identifier le dépôt dans la Suite.
@@ -82,9 +78,7 @@ Pour installer un Blueprint :
 1. Vérifiez son contenu dans **Détails du blueprint**.
 2. Ouvrez les actions de sa ligne et cliquez sur **Installer**.
 3. Confirmez avec **Installer** dans la fenêtre **Installer le blueprint**.
-4. Attendez la notification de fin, puis vérifiez les objets créés dans chaque produit.
-
-L'installation est possible depuis un dépôt en lecture seule. Elle n'écrase pas automatiquement un objet portant déjà le nom demandé : l'objet en conflit est ignoré et l'installation continue avec les autres éléments. Choisissez donc des noms uniques et contrôlez tous les objets après l'installation.
+4. Attendez la notification de fin, puis vérifiez que chaque objet attendu est présent dans l'organisation de destination. Si un nom est déjà utilisé, l'installation peut ignorer l'objet en conflit et continuer sans remplacer l'existant. La notification de fin ne garantit donc pas que tous les objets ont été créés.
 
 Avant d'utiliser les configurations importées en production, vérifiez les fournisseurs OCR et LLM, les connexions, les Ressources, les secrets propres à l'environnement et les avertissements du Workflow. Testez ensuite le Workflow avec des documents représentatifs.
 
@@ -100,7 +94,7 @@ Chaque modification publie une nouvelle version du même Blueprint. Après `1.0.
 
 ## Supprimer un Blueprint
 
-Dans un dépôt accessible en écriture, utilisez **Supprimer** sur sa ligne, puis confirmez. La suppression est asynchrone et retire définitivement le Blueprint du registre pour tous les utilisateurs de ce dépôt. Elle ne supprime pas les objets déjà installés dans les organisations.
+Dans un dépôt accessible en écriture, utilisez **Supprimer** sur sa ligne, puis confirmez. La suppression se fait en arrière-plan. Elle retire définitivement du registre le Blueprint et toutes ses versions pour les utilisateurs de ce dépôt, sans supprimer les objets déjà installés.
 
 ## Blueprint ou transfert de Workflow ?
 
@@ -110,4 +104,4 @@ Pour un échange ponctuel sous forme de fichier ZIP, suivez le [guide de transfe
 
 ## Intégration API
 
-Les contrats de création, de consultation, de modification et de suppression de Blueprints sont décrits dans les [évolutions de l'API 26.12.x](../../changelogs/version-26.12.x.md#migrations-api).
+Si votre intégration utilise l'API des Blueprints, consultez les [changements de publication et de consultation](../../changelogs/version-26.12.x.md#migrations-api) et les [appels de modification et de suppression](../../changelogs/version-26.12.x.md#transferts-ressources-et-entretien) dans les notes de version.

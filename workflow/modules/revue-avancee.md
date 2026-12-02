@@ -8,7 +8,7 @@ Le module **Revue avancée** crée un document dans une file d'attente de revue 
 
 ## Relier Extraction à Revue avancée
 
-Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
+Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**, puis sélectionnez la **File d'attente** de destination. Avec la **Clé de sortie** `extract` dans Extraction, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
 
 ### Distinguer les deux formats
 
@@ -21,7 +21,7 @@ Après la fin d'Extraction, `result['extract']` contient une enveloppe dont la c
 ```json
 {
   "result": {
-    "name": "facture-42.pdf",
+    "name": "piece-identite-42.pdf",
     "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
     "values": [
       {
@@ -39,13 +39,13 @@ La revue reçoit la valeur normalisée `1980-01-02` pour le champ `date_naissanc
 - utilise la valeur normalisée d'un champ simple lorsqu'elle existe, sinon sa valeur brute ;
 - conserve la page et les coordonnées disponibles ;
 - convertit chaque champ d'une occurrence de groupe et lui attribue un même `index` ;
-- ordonne les occurrences de chaque groupe d'après la première zone trouvée, par page puis de haut en bas et de gauche à droite. Les occurrences sans zone sont placées après les autres.
+- trie les occurrences d'un groupe d'après la zone de chaque occurrence qui vient en premier dans l'ordre de lecture : par page, puis de haut en bas et de gauche à droite. Les occurrences sans zone viennent en dernier.
 
-Vous n'avez donc plus à convertir manuellement la sortie native d'Extraction pour le cas courant. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
+Vous n'avez pas à convertir manuellement la sortie d'Extraction dans ce parcours. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
 
 ## Préparer des résultats personnalisés {#preparer-des-resultats-personnalises-2612x}
 
-**Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
+**Résultats personnalisés** accepte une expression qui renvoie un objet. Ses propriétés remplacent les propriétés de même nom au premier niveau du **Résultat d'extraction**. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
 
 Par exemple, si Code personnalisé renvoie une clé `review_personnalisee`, configurez :
 
@@ -73,7 +73,13 @@ la liste `values` personnalisée remplace entièrement la conversion automatique
 
 ### Exemple complet avec Code personnalisé
 
-Cet exemple suppose que l'étape **Extraction** utilise la **Clé de sortie** `extract` et que la file contient un champ `date_naissance`. Dans **Code personnalisé**, définissez **Expression d'entrée** sur `data['extract']['result']`, sans itération :
+Configurez les trois étapes dans cet ordre :
+
+| Étape | Réglage |
+| --- | --- |
+| **Extraction** | Utilisez un document et un Agent dont le résultat contient le champ simple `date_naissance`. Réglez la **Clé de sortie** sur `extract`. |
+| **Code personnalisé** | Réglez **Expression d'entrée** sur `data['extract']['result']`, sans itération. Le code ci-dessous renvoie la clé `review_personnalisee`. |
+| **Revue avancée** | Sélectionnez une **File d'attente** dont la configuration des champs (le layout) contient un champ modifiable `date_naissance` de type `date`. Réglez **Résultat d'extraction** sur `result['extract']` et **Résultats personnalisés** sur `result['review_personnalisee']`. |
 
 ```python
 def execute_action(job, input):
@@ -106,9 +112,9 @@ def execute_action(job, input):
 
 Le résultat Extraction fournit la référence et le nom du document. L'objet personnalisé ajoute `external_id` et sa propriété `values` remplace la conversion automatique. Les autres champs du layout restent présents, mais leurs valeurs extraites ne sont pas conservées : ajoutez-les à `values` si nécessaire.
 
-`require_review: True` affiche la consigne tant que la valeur n'a pas été modifiée. Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
+Si le résultat d'Extraction ne contient pas `date_naissance`, cet exemple échoue. Pour transmettre Extraction sans personnalisation, supprimez l'étape **Code personnalisé** et laissez **Résultats personnalisés** vide.
 
-Testez le Workflow, ouvrez le document dans la file et vérifiez la référence, l'identifiant externe, la valeur et la consigne.
+Testez le Workflow dans une file dédiée. Dans le document créé, vérifiez l'identifiant externe `workflow-job-<id>`, la date et la consigne de vérification. La couleur personnalisée n'est pas visible tant que la vérification est en attente.
 
 ## Format attendu en entrée
 
@@ -121,11 +127,11 @@ Vous pouvez aussi fournir les propriétés suivantes dans les résultats personn
 | Propriété | Utilisation |
 | --- | --- |
 | `polyvore_reference` | Référence d'un document déjà stocké et accessible dans l'organisation. N'utilisez pas un chemin local ni une URL de téléchargement. |
-| `filename` | Nom facultatif affiché pour le document. Sans nom, Extract Review utilise `document_<référence>`. |
+| `filename` | Nom facultatif affiché pour le document. Sans nom personnalisé, le module reprend le nom fourni par Extraction. Si aucun nom n'est transmis, la revue utilise le nom du fichier stocké. |
 | `external_id` | Identifiant métier facultatif du document dans Extract Review. |
 | `due_date` | Échéance facultative au format ISO 8601, par exemple `2026-11-10T16:00:00+00:00`. |
 
-Sans entrée Extraction, **Résultats personnalisés** doit au minimum fournir une référence exploitable, directement avec `polyvore_reference` ou au moyen de l'expression dédiée décrite dans [Paramètres](#parametres).
+Sans étape **Extraction**, indiquez `None` dans **Résultat d'extraction**. Fournissez la référence d'un document accessible dans votre organisation avec `polyvore_reference` dans **Résultats personnalisés**, ou avec l'expression dédiée décrite dans [Paramètres](#parametres).
 
 ### Valeurs simples et groupes
 
@@ -143,7 +149,7 @@ Utilisez les formats canoniques suivants :
 | `date` | Date ISO 8601 : `"2026-11-10"` | Convertie en timestamp Unix en secondes, puis affichée dans un sélecteur de date au format `AAAA-MM-JJ`. Une date-heure ISO 8601 ou un timestamp Unix en secondes sont aussi acceptés. |
 | `boolean` | Booléen JSON : `true` ou `false` | Converti en booléen. Le layout peut l'afficher comme case à cocher ou interrupteur. |
 
-Le schéma d'entrée tolère aussi plusieurs conversions génériques : chaînes numériques pour `integer` et `float`, chaînes `true`, `1`, `yes`, `false`, `0` ou `no` pour `boolean`, et timestamps numériques pour `date`. Cette tolérance ne constitue pas un format recommandé : la conversion est non stricte et une valeur non convertible peut être conservée telle quelle au lieu d'être refusée. Utilisez le type JSON canonique du tableau et validez le résultat dans la file.
+À l'initialisation, la revue tente aussi certaines conversions : chaînes numériques pour `integer` et `float`, chaînes `true`, `1`, `yes`, `false`, `0` ou `no` pour `boolean`, et timestamps numériques pour `date`. Cette tolérance ne constitue pas un format recommandé : la conversion est non stricte et une valeur non convertible peut être conservée telle quelle au lieu d'être refusée. Utilisez le type JSON canonique du tableau et validez le résultat dans la file.
 
 Le `input_type` du layout choisit le composant d'interface ; il ne crée pas de type de donnée supplémentaire :
 
@@ -174,7 +180,7 @@ Les propriétés facultatives sont :
 
 #### Groupes et indices
 
-Pour une occurrence de groupe, fournissez un élément parent dont `value` contient les champs enfants. Utilisez le nom du groupe sur le parent, un parent par occurrence et un `index` distinct. L'indice du parent est appliqué à tous ses enfants :
+Pour une occurrence de groupe, fournissez un élément parent dont `value` contient les champs enfants. Utilisez le nom du groupe sur le parent, un parent par occurrence et un `index` distinct au sein du groupe. L'indice du parent est appliqué à tous ses enfants :
 
 ```json
 {
@@ -217,7 +223,7 @@ Adaptez les noms et les types au layout de la file. Un champ simple inconnu n'es
 
 ### Couleurs et vérification manuelle
 
-`require_review: true` place la valeur en attente de vérification et affiche `review_message` dans l'infobulle. Après modification de la valeur par un opérateur, la vérification passe à l'état traité ; la consigne reste consultable dans l'infobulle.
+Avec `require_review: true`, la vérification reste en attente tant que la valeur est identique à sa valeur initiale. Lorsque la valeur diffère, la vérification est indiquée comme traitée. L'infobulle reste consultable : elle affiche `review_message` ou, à défaut, la consigne standard.
 
 La couleur personnalisée est utilisée seulement lorsqu'aucun état visuel prioritaire ne s'applique. Les erreurs de règles, les avertissements et une vérification manuelle encore en attente prennent donc le dessus sur `color`.
 
@@ -227,7 +233,7 @@ La couleur personnalisée est utilisée seulement lorsqu'aucun état visuel prio
 | --- | --- |
 | File d'attente | File Extract Review dont le layout définit les champs à revoir. |
 | Résultat d'extraction | Entrée principale. Par défaut : `result['extract']`. |
-| Itérer sur l'entrée | Crée une revue pour chaque objet lorsque l'expression renvoie une liste. |
+| Itérer sur l'entrée | Crée une revue par objet lorsque **Résultat d'extraction** renvoie une liste. **Résultats personnalisés** ne s'applique pas à chaque élément de cette liste. |
 | Résultats personnalisés | Objet fusionné avec l'entrée principale ; ses propriétés sont prioritaires, par exemple `result['review_personnalisee']`. |
 | Polyvore reference expression | Remplace la référence issue des objets fusionnés. |
 | Values expression | Remplace entièrement leur propriété `values`. |
@@ -241,7 +247,7 @@ L'ordre de priorité est le suivant :
 2. les **Résultats personnalisés** remplacent ses propriétés de même nom ;
 3. les expressions dédiées remplacent à leur tour la référence, les valeurs, l'échéance ou l'identifiant externe.
 
-Les listes de valeurs ne sont jamais fusionnées élément par élément.
+Les listes de valeurs ne sont jamais fusionnées élément par élément. Dans les expressions dédiées, utilisez `data` pour lire les données du Workflow, par exemple `data['review_due_date']` pour l'échéance.
 
 ## Résultat
 
