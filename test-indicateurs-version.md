@@ -4,13 +4,9 @@ description: Page fictive réservée aux essais de rendu GitBook. Ne pas publier
 
 # TEST — Indicateurs de version
 
-<mark style="background-color:green;">Disponible depuis la version 26.12.x</mark>
+Cette page compare les variantes finalistes. Toutes les versions sont fictives et servent uniquement à tester le rendu.
 
-Cette page est un prototype visuel temporaire. Toutes les fonctionnalités et versions ci-dessous sont fictives. Aucun contenu ne décrit un comportement réel de la Suite reciTAL.
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
-
-## A — Encart informatif
+## A — Encart informatif (info)
 
 {% hint style="info" %}
 Disponible depuis la version 26.12.x
@@ -18,58 +14,44 @@ Disponible depuis la version 26.12.x
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
-## B1 — Surlignage vert
+## B — Encart vert (success)
 
-<mark style="background-color:green;">Disponible depuis la version 26.12.x</mark>
+{% hint style="success" %}
+Disponible depuis la version 26.12.x
+{% endhint %}
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
-## B2 — Surlignage bleu
+## C — Surlignage bleu
 
 <mark style="background-color:blue;">Disponible depuis la version 26.12.x</mark>
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
-## B3 — Surlignage gris (essai)
+## D — Encart orange (warning, témoin)
 
-<mark style="background-color:gray;">Disponible depuis la version 26.12.x</mark>
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
-
-## B4 — Surlignage de la version seule
-
-Disponible depuis la version <mark style="background-color:green;">26.12.x</mark>
+{% hint style="warning" %}
+Disponible depuis la version 26.12.x
+{% endhint %}
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
-## C — Italique
-
-*Disponible depuis la version 26.12.x*
+## E — Encart vert sous un titre de niveau 3
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
-## D — Code inline
+### Fonctionnalité fictive
 
-Disponible depuis la version `26.12.x`
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
-
-## E — Libellé compact
-
-<mark style="background-color:green;">Disponible depuis 26.12.1</mark>
+{% hint style="success" %}
+Disponible depuis la version 26.12.1
+{% endhint %}
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
-### Une fonctionnalité au niveau H3
-
-<mark style="background-color:green;">Disponible depuis 26.12.x</mark>
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
-
-### Une fonctionnalité sans indicateur (témoin)
+### Fonctionnalité sans indicateur
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo at lectus aliquet tincidunt.
 
 {% hint style="warning" %}
-Exemple fictif d'un véritable avertissement fonctionnel, pour comparer sa hiérarchie visuelle avec celle des indicateurs de version.
+Exemple fictif d'un avertissement fonctionnel, à distinguer d'une information de disponibilité.
 {% endhint %}
