@@ -10,9 +10,8 @@ Cette version facilite le transfert de vos configurations d'un environnement à 
 
 ## Changements incompatibles : actions à prévoir
 
-Les adaptations ci-dessous concernent les Agents et les intégrations qui utilisent les fonctionnalités ou les appels mentionnés.
+Les adaptations ci-dessous concernent les intégrations qui utilisent les appels mentionnés.
 
-- **Agents d'extraction générative :** reciTAL ne sélectionne plus de modèle par défaut. Si vous n'avez pas encore configuré votre Agent pour les traitements génératifs, choisissez explicitement un fournisseur et un modèle. Sans cette configuration, les appels concernés peuvent renvoyer une erreur HTTP `412` avant la mise en file. Les traitements exclusivement classiques ne sont pas concernés.
 - **Intégrations API Extract :** si vous préparez l'export d'un Agent par API, renseignez désormais le paramètre obligatoire `with_files` (`true` ou `false`). Deux routes canoniques nécessitent également une barre oblique finale.
 - **Intégrations API Review :** si vous modifiez le statut d'un document par API, n'envoyez plus la valeur `PROCESSING`, qui reste un état géré par le service.
 
@@ -122,7 +121,7 @@ Les chemins abrégés ci-dessous sont relatifs au préfixe indiqué dans la colo
 
 Les anciens alias Extract sans `/extract/api/v1` ne sont plus maintenus. Par exemple, remplacez `GET /files/{file_id}/` par `GET /extract/api/v1/files/{file_id}/`.
 
-Pour les champs ou groupes génératifs, vérifiez le modèle de l'Agent avant les envois (y compris en base64), copies, retraitements, préannotations et actualisations de valeurs. Pour les copies, c'est le modèle de l'Agent **de destination** qui s'applique. Sur `POST /extract/api/v1/system_2/data_point/{document_type_id}/refresh/`, `data_point_id` permet de cibler un seul champ.
+Sur `POST /extract/api/v1/system_2/data_point/{document_type_id}/refresh/`, `data_point_id` permet de cibler un seul champ.
 
 ### Transferts, ressources et entretien
 
