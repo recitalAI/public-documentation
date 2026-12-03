@@ -337,9 +337,7 @@ Pour les besoins courants, utilisez `requests` pour appeler des API HTTP externe
 
 Le module **Code personnalisé** utilise **Python 3.11** en production. La [bibliothèque standard Python 3.11](https://docs.python.org/3.11/library/index.html) est disponible, notamment `json`, `csv`, `re`, `datetime` et `pathlib`. Pour analyser un message électronique au format binaire, vous pouvez par exemple utiliser `from email.parser import BytesParser`, sans bibliothèque tierce.
 
-<a id="reference-des-bibliotheques-tierces-v26.8.36"></a>
-
-### Bibliothèques tierces
+### Bibliothèques tierces {#reference-des-bibliotheques-tierces-v26.8.36}
 
 Ces exemples de bibliothèques et d’usages ne garantissent pas la présence d’un paquet dans votre environnement. En cas d’écart, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital).
 
@@ -368,9 +366,7 @@ Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup 
 
 Cette sélection n'est pas exhaustive. La présence d'un paquet ne garantit pas la prise en charge de toutes ses interfaces. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
 
-<a id="identifier-les-versions-sur-une-ancienne-version-de-recital"></a>
-
-### Vérifier les versions des bibliothèques Python
+### Vérifier les versions des bibliothèques Python {#identifier-les-versions-sur-une-ancienne-version-de-recital}
 
 Pour diagnostiquer un problème de compatibilité, relevez la version de Python et celle des bibliothèques utilisées. Dans un **job de test** du module **Code personnalisé**, réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**, puis exécutez ce code :
 
