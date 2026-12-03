@@ -143,7 +143,7 @@ def execute_action(job, input):
     return StepActionType.done, {"fichiers_analyses": noms}
 ```
 
-Ce code suppose qu'une collection `file` existe ; adaptez-la à la collection utilisée par votre Workflow. Pour de gros fichiers, lisez progressivement plutôt que de charger tout le contenu avec `read_bytes()`. Les fichiers que votre code crée localement sont temporaires : ils ne deviennent pas automatiquement des fichiers du job. `librecital.Client` ne permet pas de les joindre au job via l'API Workflows depuis ce module.
+Ce code suppose qu'une collection `file` existe ; adaptez-la à la collection utilisée par votre Workflow. Pour de gros fichiers, lisez progressivement plutôt que de charger tout le contenu avec `read_bytes()`. Les fichiers que votre code crée localement sont temporaires : ils ne deviennent pas automatiquement des fichiers du job. Utilisez l'[API des fichiers du job](#utiliser-les-api-recital-avec-librecital) pour joindre un fichier produit au job.
 
 ## Lire une Ressource
 
@@ -163,7 +163,7 @@ Définissez **Expression d'entrée** sur `data['montant']`. Respectez la casse e
 
 ## Adapter la configuration entre plusieurs environnements
 
-Pour garder le même **Code personnalisé** (Custom Code) entre un environnement de développement et un environnement de production (dev / prod), séparez du code les valeurs de configuration **non sensibles** : UUID du Workflow cible, adresse d'une API externe ou seuil de traitement. Les **Ressources** sont propres à chaque organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Ces fichiers sont gérés séparément : exporter ou importer un Workflow ne transfère pas ses Ressources.
+Pour garder le même **Code personnalisé** (Custom Code) entre un environnement de développement et un environnement de production (dev / prod), séparez du code les valeurs de configuration **non sensibles** : UUID du Workflow cible, adresse d'une API externe ou seuil de traitement. Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
 
 Par exemple, dans l'organisation de développement, le contenu de `config/environnement.json` peut être :
 
@@ -197,11 +197,109 @@ Les valeurs ci-dessus sont fictives et non sensibles. Vérifiez que la Ressource
 
 **Identifiants (credentials) et secrets :** ne confondez pas cette configuration avec un coffre à secrets. Une Ressource est un fichier ordinaire : son contenu peut être consulté ou téléchargé par les personnes autorisées à gérer les Ressources de l'organisation et lu par le Code personnalisé. Il n'est pas masqué comme un secret. Pour un appel avec `requests` à une API externe exigeant un token, une clé API (API key) ou un `client_id` / `client_secret`, ne mettez pas ces identifiants dans cette Ressource de configuration ni en clair dans le code ou les sorties de `print()`. Le module ne propose pas de gestion client de variables d'environnement arbitraires ni de secrets masqués. Si votre intégration nécessite des identifiants, [contactez l'équipe reciTAL](../../contact/nous-contacter.md) pour définir une solution adaptée avant de la déployer ; une Ressource contenant des identifiants reste un fichier consultable, pas un stockage de secrets dédié.
 
-Pour l'authentification aux API reciTAL, utilisez `librecital.Client` uniquement pour l'API Extract prise en charge ici, comme indiqué dans [Utiliser les API reciTAL avec `librecital`](#utiliser-les-api-recital-avec-librecital). Ne transposez pas ce mécanisme à l'API Workflows et ne codez pas de token ou d'adresse interne reciTAL en dur.
+Pour l'authentification aux API reciTAL, utilisez [librecital.Client](#utiliser-les-api-recital-avec-librecital). Il prend en charge les appels vers les services Authentification, Extract et Workflows. Ne codez pas de jeton ou d'adresse interne reciTAL en dur.
 
 ## Utiliser les API reciTAL avec `librecital`
 
-Dans le module **Code personnalisé**, `librecital.Client` permet d'appeler l'API Extract de reciTAL, mais pas l'API Workflows. Ne l'utilisez pas pour appeler l'API des fichiers du job : l'envoi d'un fichier créé localement par cette voie ne fonctionne pas.
+Dans le module **Code personnalisé**, `librecital.Client` permet d'appeler les API reciTAL avec l'authentification de l'organisation, sans renseigner vous-même une adresse, un jeton ou un en-tête `Authorization`. Instanciez-le avec `Client()` : ne fournissez pas de `base_url` pour ces appels internes.
+
+Le client sélectionne automatiquement le service d'après le début du chemin : utilisez les routes canoniques `/auth/api/...` pour l'authentification, `/extract/api/...` pour Extract et `/workflows/api/...` pour Workflows. Il reprend les opérations usuelles de `httpx.Client`, notamment `get()`, `post()` et `put()` ; vérifiez toujours la réponse avec `raise_for_status()`.
+
+### Remplacer une Ressource JSON
+
+Le dossier local `resources/` est une copie préparée pour l'exécution en cours. Modifier cette copie avec `Path.write_text()` ne modifie pas la Ressource persistante. Pour qu'une modification soit visible dans l'espace **Ressources** et lors des futures exécutions, utilisez l'API des Ressources :
+
+| Opération | Méthode et route | Contenu |
+| --- | --- | --- |
+| Lire | `GET /auth/api/v1/resources/files/content/` avec le paramètre `path` | Contenu de la Ressource. |
+| Créer | `POST /auth/api/v1/resources/files/` avec le paramètre facultatif `folder` | Multipart dont le champ fichier est `file_in`. La création échoue si le chemin existe déjà. |
+| Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire (`application/octet-stream`). Le remplacement échoue si le chemin n'existe pas. |
+
+Cet exemple lit `config/compteurs.json`, incrémente le compteur `executions`, puis remplace la Ressource en encodant explicitement le JSON en UTF-8 :
+
+```python
+import json
+
+from librecital import Client
+
+
+CHEMIN_RESSOURCE = "config/compteurs.json"
+
+
+def execute_action(job, input):
+    with Client() as client:
+        response = client.get(
+            "/auth/api/v1/resources/files/content/",
+            params={"path": CHEMIN_RESSOURCE},
+        )
+        response.raise_for_status()
+        compteurs = json.loads(response.content.decode("utf-8"))
+        compteurs["executions"] = int(compteurs.get("executions", 0)) + 1
+
+        texte = json.dumps(compteurs, ensure_ascii=False, indent=2) + "\n"
+        contenu = texte.encode("utf-8")
+        response = client.put(
+            "/auth/api/v1/resources/files/",
+            params={"path": CHEMIN_RESSOURCE},
+            content=contenu,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        response.raise_for_status()
+
+    return StepActionType.done, {"compteur_executions": compteurs["executions"]}
+```
+
+Définissez **Expression d'entrée** sur `None` et désactivez l'itération. Créez d'abord la Ressource `config/compteurs.json` avec un objet JSON tel que `{"executions": 0}`. Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation : ce code remplace un fichier partagé et persistant, pas seulement une copie locale. Limitez cette opération aux Workflows autorisés et évitez des exécutions simultanées qui pourraient lire la même valeur puis écraser leurs modifications respectives. La copie déjà présente dans `resources/` pendant l'exécution courante n'est pas actualisée après le `PUT` ; les exécutions suivantes reçoivent la version persistée.
+
+### Joindre au job un fichier généré par le code
+
+Pour joindre un fichier texte au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id` :
+
+```python
+from librecital import Client
+
+
+def execute_action(job, input):
+    contenu = f"Total : {float(input):.2f}\n".encode("utf-8")
+    with Client() as client:
+        response = client.post(
+            f"/workflows/api/v1/jobs/{job.id}/files/",
+            files={"rapports": ("total.txt", contenu, "text/plain")},
+        )
+        response.raise_for_status()
+        fichiers = response.json()
+    return StepActionType.done, {
+        "rapport_genere": {"id": fichiers[0]["id"], "nom": fichiers[0]["name"]}
+    }
+```
+
+Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
+
+```python
+files=[
+    ("rapports", ("total.txt", contenu_total, "text/plain")),
+    ("rapports", ("detail.txt", contenu_detail, "text/plain")),
+]
+```
+
+Après le succès du `POST`, une étape suivante peut sélectionner `files['rapports']`. Dans un autre module **Code personnalisé**, les fichiers sont disponibles sous `files/rapports/` ; par exemple, l'expression `[f.name for f in files['rapports']]`, avec l'itération activée, transmet chaque nom à ce code :
+
+```python
+from pathlib import Path
+
+
+def execute_action(job, input):
+    contenu = (Path("files/rapports") / input).read_text(encoding="utf-8")
+    return StepActionType.done, {"rapport_lu": {"nom": input, "contenu": contenu}}
+```
+
+Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
+
+## Préparer une Revue avancée depuis le Code personnalisé
+
+**Revue avancée** convertit automatiquement la sortie d'Extraction. Ajoutez une étape **Code personnalisé** seulement pour construire des résultats personnalisés, par exemple pour remplacer des valeurs, demander une vérification, appliquer une couleur ou fournir un identifiant externe.
+
+Consultez [Préparer des résultats personnalisés dans le module Revue avancée](revue-avancee.md#preparer-des-resultats-personnalises-2612x) pour l'exemple Python complet, les types de valeurs acceptés, les groupes et la priorité des expressions.
 
 ## Interroger un référentiel externe avec `requests`
 
@@ -225,7 +323,7 @@ def execute_action(job, input):
 
 ## Environnement Python et diagnostic
 
-Pour les besoins courants, utilisez `requests` pour appeler des API HTTP externes (par exemple un référentiel de validation ou d'enrichissement), `pandas` pour les tableaux, `openpyxl` pour les classeurs Excel et `PyPDF2` pour les PDF, ainsi que `librecital` pour l'API Extract de reciTAL. Importez seulement ce dont vous avez besoin, par exemple `import requests`. La connexion à un service externe dépend de l'accès réseau disponible vers ce service dans votre environnement ; ne présumez pas que tous les hôtes sont joignables. Le traitement dispose actuellement de **60 secondes** pour se terminer. Les fichiers locaux créés pendant l'exécution ne sont pas conservés entre les appels ou les jobs ; renvoyez les données à conserver dans le Workflow.
+Pour les besoins courants, utilisez `requests` pour appeler des API HTTP externes (par exemple un référentiel de validation ou d'enrichissement), `pandas` pour les tableaux, `openpyxl` pour les classeurs Excel et `PyPDF2` pour les PDF, ainsi que `librecital` pour les API reciTAL. Importez seulement ce dont vous avez besoin, par exemple `import requests`. La connexion à un service externe dépend de l'accès réseau disponible vers ce service dans votre environnement ; ne présumez pas que tous les hôtes sont joignables. Le traitement dispose actuellement de **60 secondes** pour se terminer. Les fichiers locaux créés pendant l'exécution ne sont pas conservés entre les appels ou les jobs ; renvoyez les données à conserver dans le Workflow ou utilisez l'API appropriée pour persister une Ressource ou joindre un fichier au job.
 
 ### Python et bibliothèque standard
 

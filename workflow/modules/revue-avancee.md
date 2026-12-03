@@ -4,168 +4,250 @@ description: Créer une revue avancée dans une file d'attente Extract Review de
 
 # Module Workflow : Revue avancée
 
-**Dépendance produit : Extract Review.** Le module **Revue avancée** crée un document dans une file d'attente de revue puis suspend le Workflow jusqu'à sa validation ou son recyclage. Pour le fonctionnement des files, consultez [Revue avancée](../../autres/review-avancee.md).
+Le module **Revue avancée** crée un document dans une file d'attente de revue puis suspend le Workflow jusqu'à sa validation ou son recyclage. Pour le fonctionnement des files, consultez [Revue avancée](../../autres/review-avancee.md).
 
-## Format attendu en entrée
+## Relier Extraction à Revue avancée
 
-**Expression d'entrée** doit renvoyer un objet décrivant la revue, et non une liste de valeurs ou le résultat natif d'Extraction. L'expression par défaut est `data['advanced-review']`.
+Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
 
-| Propriété | Format et nécessité |
-| --- | --- |
-| `polyvore_reference` | Chaîne identifiant un document déjà stocké et accessible dans votre organisation. Obligatoire, sauf si **Polyvore reference expression** la fournit. Ne pas utiliser un chemin local ou une URL de téléchargement. |
-| `filename` | Chaîne facultative. Sans nom, Extract Review utilise `document_<référence>`. |
-| `values` | Liste facultative de valeurs **au format de revue** décrit ci-dessous. Omise, `null` ou vide, elle laisse les champs s'initialiser selon le layout de la file. |
-| `due_date` | Échéance facultative au format ISO 8601, par exemple `2026-11-10T16:00:00+00:00`. Omise ou `null`, aucune échéance n'est fournie. |
+### Distinguer les deux formats
 
-Objet minimal, une fois la référence d'exemple remplacée par une référence réelle :
+Extraction transmet un résultat à convertir ; **Résultats personnalisés** utilise directement le format de la revue décrit dans [Format attendu en entrée](#format-attendu-en-entree).
+
+### Exemple de conversion d'un champ extrait
+
+Après la fin d'Extraction, `result['extract']` contient une enveloppe dont la clé `result` porte le résultat Extract :
 
 ```json
 {
-  "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT"
+  "result": {
+    "name": "facture-42.pdf",
+    "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
+    "values": [
+      {
+        "data_point_name": "date_naissance",
+        "value": {"value": "02/01/1980", "normalized_value": "1980-01-02"}
+      }
+    ],
+    "groups": []
+  }
 }
 ```
 
-Cet objet est la **valeur évaluée** de l'expression. Pour utiliser l'expression par défaut, placez-le sous la clé `advanced-review` des données du Workflow.
+La revue reçoit la valeur normalisée `1980-01-02` pour le champ `date_naissance`. La conversion automatique :
+
+- utilise la valeur normalisée d'un champ simple lorsqu'elle existe, sinon sa valeur brute ;
+- conserve la page et les coordonnées disponibles ;
+- convertit chaque champ d'une occurrence de groupe et lui attribue un même `index` ;
+- ordonne les occurrences de chaque groupe d'après la première zone trouvée, par page puis de haut en bas et de gauche à droite. Les occurrences sans zone sont placées après les autres.
+
+Vous n'avez donc plus à convertir manuellement la sortie native d'Extraction pour le cas courant. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
+
+## Préparer des résultats personnalisés {#preparer-des-resultats-personnalises-2612x}
+
+**Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
+
+Par exemple, si Code personnalisé renvoie une clé `review_personnalisee`, configurez :
+
+- **Résultat d'extraction** : `result['extract']` ;
+- **Résultats personnalisés** : `result['review_personnalisee']`.
+
+Avec ce résultat personnalisé :
+
+```json
+{
+  "values": [
+    {
+      "data_point_config_name": "date_naissance",
+      "value": "1980-01-02",
+      "require_review": true,
+      "review_message": "Vérifier la date sur la pièce d’identité.",
+      "color": "#3366CC"
+    }
+  ],
+  "external_id": "DOSSIER-0042"
+}
+```
+
+la liste `values` personnalisée remplace entièrement la conversion automatique des valeurs Extract. Incluez donc toutes les valeurs extraites que vous souhaitez conserver. Si la propriété `values` est absente ou vaut `null`, la conversion automatique reste utilisée. Une liste vide `[]` désactive cette conversion ; les champs sont alors initialisés par le layout, avec leur valeur par défaut ou sans valeur.
+
+### Exemple complet avec Code personnalisé
+
+Cet exemple suppose que l'étape **Extraction** utilise la **Clé de sortie** `extract` et que la file contient un champ `date_naissance`. Dans **Code personnalisé**, définissez **Expression d'entrée** sur `data['extract']['result']`, sans itération :
+
+```python
+def execute_action(job, input):
+    date_naissance = next(
+        value for value in input["values"]
+        if value["data_point_name"] == "date_naissance"
+    )
+    extracted_value = date_naissance["value"]
+    value = extracted_value.get("normalized_value")
+    if value is None:
+        value = extracted_value.get("value")
+
+    return StepActionType.done, {
+        "review_personnalisee": {
+            "external_id": f"workflow-job-{job.id}",
+            "values": [
+                {
+                    "data_point_config_name": "date_naissance",
+                    "value": value,
+                    "page_nb": extracted_value.get("page_nb"),
+                    **(extracted_value.get("location") or {}),
+                    "require_review": True,
+                    "review_message": "Vérifier la date sur la pièce d’identité.",
+                    "color": "#3366CC",
+                }
+            ],
+        }
+    }
+```
+
+Le résultat Extraction fournit la référence et le nom du document. L'objet personnalisé ajoute `external_id` et sa propriété `values` remplace la conversion automatique. Les autres champs du layout restent présents, mais leurs valeurs extraites ne sont pas conservées : ajoutez-les à `values` si nécessaire.
+
+`require_review: True` affiche la consigne tant que la valeur n'a pas été modifiée. Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
+
+Testez le Workflow, ouvrez le document dans la file et vérifiez la référence, l'identifiant externe, la valeur et la consigne.
+
+## Format attendu en entrée
+
+### Référence du document et identifiant externe
+
+La référence Polyvore identifie le document stocké à afficher dans la revue. Avec l'entrée Extraction par défaut, elle provient de `result['extract']['result']['polyvore_reference']`. Le nom de fichier provient de `result['extract']['result']['name']`.
+
+Vous pouvez aussi fournir les propriétés suivantes dans les résultats personnalisés :
+
+| Propriété | Utilisation |
+| --- | --- |
+| `polyvore_reference` | Référence d'un document déjà stocké et accessible dans l'organisation. N'utilisez pas un chemin local ni une URL de téléchargement. |
+| `filename` | Nom facultatif affiché pour le document. Sans nom, Extract Review utilise `document_<référence>`. |
+| `external_id` | Identifiant métier facultatif du document dans Extract Review. |
+| `due_date` | Échéance facultative au format ISO 8601, par exemple `2026-11-10T16:00:00+00:00`. |
+
+Sans entrée Extraction, **Résultats personnalisés** doit au minimum fournir une référence exploitable, directement avec `polyvore_reference` ou au moyen de l'expression dédiée décrite dans [Paramètres](#parametres).
 
 ### Valeurs simples et groupes
 
-Chaque élément de `values` désigne un champ par `data_point_config_name`, qui doit correspondre au nom configuré dans le layout de la file. Pour un champ simple, `value` est une chaîne, un nombre, un booléen ou `null` ; une date peut être fournie sous forme de chaîne ISO 8601. Sans `value`, la valeur initiale est `null`.
+Chaque élément de `values` désigne un champ du layout par `data_point_config_name`. Le `data_type` configuré dans le layout détermine la conversion et le rendu de `value`.
+
+#### Types de valeur
+
+Utilisez les formats canoniques suivants :
+
+| `data_type` du layout | Format JSON recommandé et exemple valide | Conversion et rendu |
+| --- | --- | --- |
+| `string` | Chaîne : `"FA-0042"` | Conservée comme texte. Le layout peut l'afficher dans une zone de texte ou dans une liste de sélection. |
+| `integer` | Entier JSON : `120` | Converti en entier. Le champ accepte la saisie et les calculs numériques dans l'interface. |
+| `float` | Nombre JSON avec un point décimal : `120.5` | Converti en nombre décimal. N'ajoutez ni séparateur de milliers, ni symbole monétaire, ni unité. |
+| `date` | Date ISO 8601 : `"2026-11-10"` | Convertie en timestamp Unix en secondes, puis affichée dans un sélecteur de date au format `AAAA-MM-JJ`. Une date-heure ISO 8601 ou un timestamp Unix en secondes sont aussi acceptés. |
+| `boolean` | Booléen JSON : `true` ou `false` | Converti en booléen. Le layout peut l'afficher comme case à cocher ou interrupteur. |
+
+Le schéma d'entrée tolère aussi plusieurs conversions génériques : chaînes numériques pour `integer` et `float`, chaînes `true`, `1`, `yes`, `false`, `0` ou `no` pour `boolean`, et timestamps numériques pour `date`. Cette tolérance ne constitue pas un format recommandé : la conversion est non stricte et une valeur non convertible peut être conservée telle quelle au lieu d'être refusée. Utilisez le type JSON canonique du tableau et validez le résultat dans la file.
+
+Le `input_type` du layout choisit le composant d'interface ; il ne crée pas de type de donnée supplémentaire :
+
+- `text` : saisie textuelle, ou sélecteur de date lorsque `data_type` vaut `date` ;
+- `select` : liste d'options ; `value` contient la clé de l'option, pas son libellé ;
+- `checkbox` et `toggle` : contrôles booléens, à utiliser avec `true` ou `false`.
+
+Pour tous les types :
+
+- `"value": null` fournit explicitement une valeur vide ;
+- si `value` est absent de l'élément, il vaut également `null` ;
+- si l'élément du champ est absent de `values`, le layout initialise ce champ avec sa valeur par défaut ou sans valeur. Un champ `date` omis et sans valeur par défaut est initialisé au timestamp Unix `0`, affiché comme `1970-01-01`. Fournissez explicitement `"value": null` pour laisser une date vide.
+
+Un objet JSON n'est pas une valeur simple prise en charge. Une liste dans `value` représente un groupe, selon le format ci-dessous.
+
+#### Propriétés d'une valeur
 
 Les propriétés facultatives sont :
 
 - `page_nb` : numéro de page entier à partir de **1** ;
-- `x_min`, `x_max`, `y_min`, `y_max` : coordonnées entre **0 et 1**, avec chaque minimum inférieur ou égal au maximum ; elles sont directement dans l'élément, pas sous `location` ;
-- `index` : indice d'occurrence, **0** par défaut ;
-- `require_review` : booléen, **false** par défaut ;
-- `callback_metadata` et `options` : objets de métadonnées facultatifs.
+- `x_min`, `x_max`, `y_min`, `y_max` : coordonnées entre **0 et 1**, directement dans l'élément. Chaque minimum doit être inférieur ou égal au maximum correspondant. Pour afficher une zone exploitable, fournissez les quatre coordonnées avec `page_nb` ;
+- `index` : indice d'occurrence entier, **0** par défaut. Utilisez des indices positifs ou nuls ;
+- `require_review` : demande une vérification manuelle lorsqu'il vaut `true` ;
+- `review_message` : consigne affichée pour cette vérification. Sans `require_review: true`, le message est conservé mais la vérification n'est pas activée ;
+- `color` : couleur de cellule au format hexadécimal `#RRGGBB` ;
+- `callback_metadata` : objet de métadonnées renvoyé avec la valeur ;
+- `options` : objet d'options dynamiques, par exemple `{"Y": "Oui", "N": "Non"}`. Pour une liste de sélection, `value` doit alors être une clé comme `"Y"`.
 
-Pour représenter une occurrence de groupe, fournissez un élément parent dont `value` est une liste de champs enfants, avec le même format. Utilisez un parent par occurrence, avec des indices distincts :
+#### Groupes et indices
+
+Pour une occurrence de groupe, fournissez un élément parent dont `value` contient les champs enfants. Utilisez le nom du groupe sur le parent, un parent par occurrence et un `index` distinct. L'indice du parent est appliqué à tous ses enfants :
 
 ```json
 {
-  "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
   "values": [
     {
       "data_point_config_name": "lignes",
       "index": 0,
       "value": [
-        {"data_point_config_name": "designation", "value": "Abonnement"},
-        {"data_point_config_name": "montant", "value": 120}
+        {
+          "data_point_config_name": "designation",
+          "value": "Abonnement"
+        },
+        {
+          "data_point_config_name": "montant",
+          "value": 120.5,
+          "require_review": true,
+          "review_message": "Comparer le montant au contrat."
+        }
+      ]
+    },
+    {
+      "data_point_config_name": "lignes",
+      "index": 1,
+      "value": [
+        {
+          "data_point_config_name": "designation",
+          "value": "Support"
+        },
+        {
+          "data_point_config_name": "montant",
+          "value": 40
+        }
       ]
     }
   ]
 }
 ```
 
-Les noms de cet exemple doivent être adaptés au layout. Les noms de champs simples inconnus sont ignorés à l'enregistrement ; une requête acceptée ne garantit donc pas que toutes ses valeurs seront affichées. Les champs manquants sont initialisés selon le layout. Une référence inexistante, un type de valeur incompatible ou des coordonnées invalides peuvent empêcher la création ou l'initialisation de la revue.
+Adaptez les noms et les types au layout de la file. Un champ simple inconnu n'est pas créé et génère un avertissement sur le document. Une référence inexistante, une valeur refusée par le schéma, une couleur invalide ou des coordonnées incohérentes peuvent empêcher la création ou l'initialisation de la revue.
+
+### Couleurs et vérification manuelle
+
+`require_review: true` place la valeur en attente de vérification et affiche `review_message` dans l'infobulle. Après modification de la valeur par un opérateur, la vérification passe à l'état traité ; la consigne reste consultable dans l'infobulle.
+
+La couleur personnalisée est utilisée seulement lorsqu'aucun état visuel prioritaire ne s'applique. Les erreurs de règles, les avertissements et une vérification manuelle encore en attente prennent donc le dessus sur `color`.
 
 ## Paramètres
 
 | Paramètre | Explication et exemple |
 | --- | --- |
 | File d'attente | File Extract Review dont le layout définit les champs à revoir. |
-| Expression d'entrée | Sélectionne ou construit l'objet de revue. Par défaut : `data['advanced-review']`. |
+| Résultat d'extraction | Entrée principale. Par défaut : `result['extract']`. |
 | Itérer sur l'entrée | Crée une revue pour chaque objet lorsque l'expression renvoie une liste. |
-| Polyvore reference expression | Remplace la référence de l'objet, par exemple `data['extract']['result']['polyvore_reference']`. |
-| Values expression | Remplace entièrement la liste `values` de l'objet par une liste au format de revue. |
-| Expression de la date d'échéance | Remplace l'échéance de l'objet, par exemple `data['review_due_date']`. |
-| Clé de sortie | Par défaut `advanced-review` : le retour est accessible avec `data['advanced-review']`. |
+| Résultats personnalisés | Objet fusionné avec l'entrée principale ; ses propriétés sont prioritaires, par exemple `result['review_personnalisee']`. |
+| Polyvore reference expression | Remplace la référence issue des objets fusionnés. |
+| Values expression | Remplace entièrement leur propriété `values`. |
+| Expression de la date d'échéance | Remplace leur propriété `due_date`. |
+| Expression de l'identifiant externe | Remplace leur propriété `external_id`. |
+| Clé de sortie | Par défaut `advanced-review` : une étape suivante accède au retour avec `data['advanced-review']`. |
 
-Les expressions dédiées, lorsqu'elles sont renseignées, remplacent les propriétés correspondantes : elles ne fusionnent pas les listes de valeurs. Pour personnaliser les résultats, construisez l'objet dans **Expression d'entrée**, ou fournissez la liste complète dans **Values expression**.
+L'ordre de priorité est le suivant :
 
-## Relier Extraction à Revue avancée
+1. le **Résultat d'extraction** fournit l'objet de base ;
+2. les **Résultats personnalisés** remplacent ses propriétés de même nom ;
+3. les expressions dédiées remplacent à leur tour la référence, les valeurs, l'échéance ou l'identifiant externe.
 
-### Distinguer les deux formats
-
-Après la fin d'une étape **Extraction** dont la **Clé de sortie** est `extract` :
-
-- `data['extract']` contient l'enveloppe Workflow : `doctype`, `job` et `result` ;
-- `data['extract']['result']` contient le résultat d'Extraction ;
-- `data['extract']['result']['values']` contient les champs simples d'Extraction, **pas** des valeurs déjà au format de revue. Les occurrences de groupes sont dans `groups`.
-
-Consultez la [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) pour le détail du format natif.
-
-Utilisez **`data`** pour accéder aux données du Workflow : la variable `result` n'est pas définie dans le contexte d'expression. Le mot `result` dans `data['extract']['result']` est une **clé de l'enveloppe**, pas une variable.
-
-### Exemple de conversion d'un champ extrait
-
-Voici un extrait des données disponibles après Extraction ; la référence doit provenir d'une extraction réelle :
-
-```json
-{
-  "extract": {
-    "doctype": 2028,
-    "job": 2840990,
-    "result": {
-      "name": "facture-42.pdf",
-      "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
-      "values": [
-        {
-          "data_point_name": "numero_facture",
-          "value": {
-            "value": "FA 0042",
-            "normalized_value": "FA-0042",
-            "page_nb": 1,
-            "location": {
-              "x_min": 0.1,
-              "x_max": 0.4,
-              "y_min": 0.1,
-              "y_max": 0.2
-            }
-          }
-        }
-      ],
-      "groups": []
-    }
-  }
-}
-```
-
-Choisissez une **File d'attente** dont le layout contient le champ `numero_facture`. Dans **Expression d'entrée**, construisez l'objet de revue avec cette expression :
-
-```python
-{
-    'polyvore_reference': data['extract']['result']['polyvore_reference'],
-    'filename': data['extract']['result']['name'],
-    'values': [{
-        'data_point_config_name': v['data_point_name'],
-        'value': v['value']['normalized_value'] if v['value'].get('normalized_value') is not None else v['value'].get('value'),
-        'page_nb': v['value'].get('page_nb'),
-        'x_min': v['value']['location'].get('x_min') if v['value'].get('location') is not None else None,
-        'x_max': v['value']['location'].get('x_max') if v['value'].get('location') is not None else None,
-        'y_min': v['value']['location'].get('y_min') if v['value'].get('location') is not None else None,
-        'y_max': v['value']['location'].get('y_max') if v['value'].get('location') is not None else None
-    } for v in data['extract']['result']['values']]
-}
-```
-
-Laissez les expressions dédiées vides pour ne pas remplacer ces propriétés. L'objet transmis à la revue est alors :
-
-```json
-{
-  "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
-  "filename": "facture-42.pdf",
-  "values": [
-    {
-      "data_point_config_name": "numero_facture",
-      "value": "FA-0042",
-      "page_nb": 1,
-      "x_min": 0.1,
-      "x_max": 0.4,
-      "y_min": 0.1,
-      "y_max": 0.2
-    }
-  ]
-}
-```
-
-Cet exemple suppose que `values` est une liste de champs simples avec un objet `value`, et non une sortie d'Extraction configurée sous forme de dictionnaire. Il utilise la valeur normalisée lorsqu'elle n'est pas `null`, sinon la valeur brute. Il ne transfère ni les corrections `valid_value` ni les groupes : convertissez séparément chaque occurrence de `groups` au format parent/enfants décrit plus haut. Adaptez `extract` si la clé de sortie de l'étape Extraction est différente.
-
-Convertissez les données d'Extraction au format de revue avant de les transmettre au module. Ne fournissez pas directement `data['extract']`, `data['extract']['result']` ou sa liste `values` comme objet de revue. Attendez la réussite de l'étape Extraction avant d'accéder à son résultat.
+Les listes de valeurs ne sont jamais fusionnées élément par élément.
 
 ## Résultat
 
-Pendant l'attente, la sortie conserve l'entrée dans `input` et utilise `null` pour `result`. À la fin de la revue, `result` contient exactement le payload renvoyé par Extract Review. Pour un document validé, sa structure est la suivante :
+Pendant l'attente, la sortie conserve l'objet fusionné dans `input` et utilise `null` pour `result`. À la fin de la revue, la **Clé de sortie** contient le payload renvoyé par Extract Review dans `result`.
+
+Pour un document validé, la structure est notamment la suivante :
 
 ```json
 {
@@ -178,7 +260,7 @@ Pendant l'attente, la sortie conserve l'entrée dans `input` et utilise `null` p
         "filename": "facture-42.pdf",
         "status": "VALIDATED",
         "queue_id": 7,
-        "external_id": null,
+        "external_id": "DOSSIER-0042",
         "worker_id": 12
       },
       "review_details": {
@@ -191,4 +273,4 @@ Pendant l'attente, la sortie conserve l'entrée dans `input` et utilise `null` p
 }
 ```
 
-Pour un document recyclé, `document.status` vaut `RECYCLED` et le payload contient `recycle_data` à la place de `values`.
+Pour un document recyclé, `document.status` vaut `RECYCLED` et le payload contient `recycle_data` à la place de `values`. Une transition ou une étape suivante peut lire, par exemple, `data['advanced-review']['result']['document']['status']`.
