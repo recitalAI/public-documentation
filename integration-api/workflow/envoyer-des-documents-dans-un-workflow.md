@@ -154,15 +154,15 @@ Pour authentifier la notification dans un en-tête plutôt que dans l'URL, utili
 
 ## Réponse et démarrage effectif
 
-Une création acceptée renvoie HTTP `200` avec le job, notamment son `id`, ses dates, le Workflow, l'étape courante, `parent_id`, `custom_metadata`, `is_test`, `state`, `status` et les données initiales dans `data`.
+Une réponse HTTP `200` confirme la création du job, pas la réussite du traitement. Relevez son `id` pour le retrouver dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow et consultez `status` pour connaître son statut d'exécution. La réponse contient aussi les dates, le Workflow, l'étape courante, `parent_id`, `custom_metadata`, `is_test`, `state` et les données initiales dans `data`.
 
-Avec `start=true`, le handler crée d'abord le job et ses fichiers, puis appelle son démarrage avant de répondre. Le travail des étapes reste asynchrone. Une réponse `200` confirme donc la création du job, pas la réussite de son traitement ; vérifiez `status` et suivez le job dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow. Les notifications `success` et `failure` permettent aussi de suivre son résultat.
+Avec `start=true`, l'API crée le job, enregistre ses fichiers et appelle son démarrage avant de répondre. Les étapes s'exécutent de façon asynchrone. Les notifications `success` et `failure` permettent de suivre le résultat du traitement.
 
 <a id="envoyer-des-fichiers-a-un-job-existant"></a>
 
 Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
 
-Pour consulter la structure des notifications, voir [Workflow callback](structure-des-resultats-du-workflow.md).
+Consultez la [structure des résultats du Workflow](structure-des-resultats-du-workflow.md) pour interpréter le contenu des notifications.
 
 ## Référence API
 

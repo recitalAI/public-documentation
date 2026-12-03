@@ -4,7 +4,7 @@ description: Ingérer un e-mail et placer ses pièces jointes dans une collectio
 
 # Module Workflow : Ingérer des e-mails
 
-**Dépendance produit : Classify.** Le module **Ingérer des e-mails** lit un message reçu d'une boîte mail configurée, ou un fichier `.msg` ou `.eml`. Il enregistre les informations du message dans `data` et place les pièces jointes acceptées dans une collection de fichiers.
+Le module **Ingérer des e-mails** lit un message reçu d'une boîte mail configurée, ou un fichier `.msg` ou `.eml`. Il enregistre les informations du message dans `data` et place les pièces jointes acceptées dans une collection de fichiers.
 
 ## Entrée
 

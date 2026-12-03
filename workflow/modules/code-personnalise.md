@@ -215,7 +215,11 @@ Le dossier local `resources/` est une copie préparée pour l'exécution en cour
 | Créer | `POST /auth/api/v1/resources/files/` avec le paramètre facultatif `folder` | Multipart dont le champ fichier est `file_in`. La création échoue si le chemin existe déjà. |
 | Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire (`application/octet-stream`). Le remplacement échoue si le chemin n'existe pas. |
 
-Cet exemple lit `config/compteurs.json`, incrémente le compteur `executions`, puis remplace la Ressource en encodant explicitement le JSON en UTF-8 :
+Dans une organisation de test, créez une Ressource dédiée `config/compteurs.json` avec l'objet JSON `{"executions": 0}`. Réglez **Expression d'entrée** sur `None` et désactivez l'itération.
+
+Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation. Limitez l'opération aux Workflows autorisés et évitez les exécutions simultanées : le `PUT` remplace le fichier partagé et peut écraser les modifications d'une autre exécution.
+
+Cet exemple incrémente le compteur `executions` et enregistre le JSON en UTF-8 :
 
 ```python
 import json
@@ -249,11 +253,11 @@ def execute_action(job, input):
     return StepActionType.done, {"compteur_executions": compteurs["executions"]}
 ```
 
-Définissez **Expression d'entrée** sur `None` et désactivez l'itération. Créez d'abord la Ressource `config/compteurs.json` avec un objet JSON tel que `{"executions": 0}`. Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation : ce code remplace un fichier partagé et persistant, pas seulement une copie locale. Limitez cette opération aux Workflows autorisés et évitez des exécutions simultanées qui pourraient lire la même valeur puis écraser leurs modifications respectives. La copie déjà présente dans `resources/` pendant l'exécution courante n'est pas actualisée après le `PUT` ; les exécutions suivantes reçoivent la version persistée.
+La copie dans `resources/` n'est pas actualisée après le `PUT`. Les exécutions suivantes reçoivent la version enregistrée.
 
 ### Joindre au job un fichier généré par le code
 
-Pour joindre un fichier texte au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id` :
+Pour joindre un rapport texte au job courant, réglez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Le code envoie le rapport avec un `POST` multipart vers l'API des fichiers du job, identifié par `job.id` :
 
 ```python
 from librecital import Client
@@ -273,7 +277,7 @@ def execute_action(job, input):
     }
 ```
 
-Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
+Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
 
 ```python
 files=[

@@ -4,7 +4,7 @@ description: Comparer une extraction existante au résultat d'un second Agent d'
 
 # Module Workflow : Validation d'ensemble
 
-**Dépendance produit : Extract.** Le module **Validation d'ensemble** envoie le document à un Agent d'extraction utilisé comme second avis, puis compare ses valeurs au résultat d'extraction déjà présent. Les valeurs concordantes sont confirmées dans l'extraction d'origine.
+Le module **Validation d'ensemble** envoie le document à un Agent d'extraction utilisé comme second avis, puis compare ses valeurs au résultat d'extraction déjà présent. Les valeurs concordantes sont confirmées dans l'extraction d'origine.
 
 ## Entrées
 

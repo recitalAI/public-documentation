@@ -12,7 +12,7 @@ Pour valider, cliquez sur le bouton de validation, ou bien cliquez directement s
 
 <figure><img src="../../.gitbook/assets/fr_facture_doctype_07.png" alt="Validation - correction"><figcaption><p><em>Validation - correction</em></p></figcaption></figure>
 
-Une fois que tous les data points ont été validés ou corrigés, cliquez sur la flèche ou sur `ctrl + Entrée` pour passer au document suivant.
+Une fois que tous les data points ont été validés ou corrigés, cliquez sur la flèche ou sur `Ctrl + Entrée` pour passer au document suivant.
 
 ## Résultats
 

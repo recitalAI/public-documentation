@@ -10,7 +10,7 @@ L'écran **Performance** permet de construire des tableaux de bord personnalisé
 
 ## Ajouter un tableau de bord
 
-Cliquer sur **Add your first tab** (ou le bouton **+** une fois le premier onglet créé). Une boîte de dialogue propose trois types :
+Cliquez sur **Add your first tab** (ou sur le bouton **+** une fois le premier onglet créé). Une boîte de dialogue propose trois types :
 
 <figure><img src="../.gitbook/assets/production_performance_add_tab.png" alt="Boîte de dialogue Add New Tab avec les trois types de tableaux de bord disponibles"><figcaption>Choix du type de tableau de bord à ajouter.</figcaption></figure>
 

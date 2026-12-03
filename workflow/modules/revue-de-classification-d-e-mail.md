@@ -4,7 +4,7 @@ description: Soumettre une classification d'e-mail à une revue humaine dans un 
 
 # Module Workflow : Revue de classification d'e-mail
 
-**Dépendance produit : Classify.** Le module **Revue de classification d'e-mail** suspend le Workflow pendant qu'un opérateur confirme, corrige ou écarte la classification d'un e-mail.
+Le module **Revue de classification d'e-mail** suspend le Workflow pendant qu'un opérateur confirme, corrige ou écarte la classification d'un e-mail.
 
 ## Entrée
 

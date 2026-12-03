@@ -16,7 +16,7 @@ Un champ unique, comme son nom l'indique, ne sera extrait qu'une seule fois dans
 
 <figure><img src="../../.gitbook/assets/image (32).png" alt="Création d&#x27;un champ unique"><figcaption></figcaption></figure>
 
-Ajoutez un Datapoint, donnez un nom à votre nouveau champs, puis enregistrez.
+Ajoutez un Datapoint, donnez un nom à votre nouveau champ, puis enregistrez.
 
 ### Configuration
 
