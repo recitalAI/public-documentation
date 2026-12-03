@@ -8,7 +8,7 @@ Le module **Revue avancée** crée un document dans une file d'attente de revue 
 
 ## Relier Extraction à Revue avancée
 
-Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
+Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**, puis choisissez la **File d'attente** de destination. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
 
 ### Distinguer les deux formats
 

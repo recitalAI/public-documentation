@@ -238,7 +238,9 @@ def execute_action(job, input):
         )
         response.raise_for_status()
         compteurs = json.loads(response.content.decode("utf-8"))
-        compteurs["executions"] = int(compteurs.get("executions", 0)) + 1
+        if not isinstance(compteurs, dict) or type(compteurs.get("executions")) is not int:
+            raise ValueError("La Ressource doit contenir un compteur 'executions' entier.")
+        compteurs["executions"] += 1
 
         texte = json.dumps(compteurs, ensure_ascii=False, indent=2) + "\n"
         contenu = texte.encode("utf-8")
@@ -253,7 +255,7 @@ def execute_action(job, input):
     return StepActionType.done, {"compteur_executions": compteurs["executions"]}
 ```
 
-La copie dans `resources/` n'est pas actualisée après le `PUT`. Les exécutions suivantes reçoivent la version enregistrée.
+Pour vérifier le résultat du test, ouvrez `config/compteurs.json` dans **Ressources** et contrôlez la valeur de `executions`. La copie locale dans `resources/` n'est pas actualisée par le `PUT`.
 
 ### Joindre au job un fichier généré par le code
 
@@ -277,7 +279,7 @@ def execute_action(job, input):
     }
 ```
 
-Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
+Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, passez une liste de couples comme argument `files` de `client.post()` :
 
 ```python
 files=[
@@ -286,7 +288,9 @@ files=[
 ]
 ```
 
-Après le succès du `POST`, une étape suivante peut sélectionner `files['rapports']`. Dans un autre module **Code personnalisé**, les fichiers sont disponibles sous `files/rapports/` ; par exemple, l'expression `[f.name for f in files['rapports']]`, avec l'itération activée, transmet chaque nom à ce code :
+#### Relire le rapport dans une étape suivante
+
+Pour tester la lecture dans une autre étape **Code personnalisé**, réglez **Expression d'entrée** sur `[f.name for f in files['rapports']]` et activez **Itérer sur l'entrée**. Le code ci-dessous lit le fichier correspondant au nom qu'il reçoit :
 
 ```python
 from pathlib import Path
@@ -333,38 +337,42 @@ Pour les besoins courants, utilisez `requests` pour appeler des API HTTP externe
 
 Le module **Code personnalisé** utilise **Python 3.11** en production. La [bibliothèque standard Python 3.11](https://docs.python.org/3.11/library/index.html) est disponible, notamment `json`, `csv`, `re`, `datetime` et `pathlib`. Pour analyser un message électronique au format binaire, vous pouvez par exemple utiliser `from email.parser import BytesParser`, sans bibliothèque tierce.
 
-### Référence des bibliothèques tierces — v26.8.36
+<a id="reference-des-bibliotheques-tierces-v26.8.36"></a>
 
-Cette référence concerne le module **Code personnalisé** en production avec reciTAL **v26.8.36**. Le tableau indique les versions issues des dépendances verrouillées de cette version de production. Elles peuvent changer lors des mises à jour, notamment de sécurité : ne les considérez pas comme des garanties permanentes ni comme une référence pour un autre environnement. Pour diagnostiquer un écart, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital).
+### Bibliothèques tierces
 
-| Paquet — documentation officielle | Import Python | Version de référence | Usage courant |
-| --- | --- | --- | --- |
-| [Jinja2](https://jinja.palletsprojects.com/en/stable/) | `jinja2` | `3.1.2` | Produire du texte à partir de modèles. |
-| [Pillow](https://pillow.readthedocs.io/en/stable/) | `PIL` | `10.2.0` | Lire et transformer des images. |
-| [PyPDF2](https://pypdf2.readthedocs.io/en/3.x/) | `PyPDF2` | `2.10.6` | Lire des PDF et extraire leur texte, comme dans les exemples ci-dessus. |
-| [Shapely](https://shapely.readthedocs.io/en/maint-1.8/manual.html) | `shapely` | `1.7.1` | Manipuler des géométries et leurs intersections. |
-| [beautifulsoup4 (Beautiful Soup)](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) | `bs4` | `4.11.2` | Extraire des informations d'un document HTML. |
-| [cryptography](https://cryptography.io/en/42.0.7/) | `cryptography` | `42.0.7` | Utiliser des primitives cryptographiques. |
-| [numpy](https://numpy.org/doc/1.24/) | `numpy` | `1.24.4` | Calculer sur des tableaux numériques. |
-| [opencv-python-headless](https://docs.opencv.org/4.7.0/) | `cv2` | `4.7.0.72` | Traiter des images sans interface graphique. |
-| [openpyxl](https://openpyxl.readthedocs.io/en/3.1.2/) | `openpyxl` | `3.1.2` | Lire et écrire des classeurs Excel `.xlsx`. |
-| [pandas](https://pandas.pydata.org/pandas-docs/version/2.0.3/) | `pandas` | `2.0.3` | Transformer et rapprocher des données tabulaires. |
-| [pikepdf](https://pikepdf.readthedocs.io/en/stable/) | `pikepdf` | `8.15.1` | Manipuler la structure et les pages d'un PDF. |
-| [pyarrow](https://arrow.apache.org/docs/15.0/python/) | `pyarrow` | `15.0.2` | Lire et écrire des données au format Parquet ou Arrow. |
-| [rapidfuzz](https://rapidfuzz.github.io/RapidFuzz/) | `rapidfuzz` | `3.9.7` | Comparer des textes par similarité. |
-| [requests](https://requests.readthedocs.io/en/latest/) | `requests` | `2.31.0` | Appeler un service HTTP externe. |
-| [scikit-image](https://scikit-image.org/docs/0.19.x/) | `skimage` | `0.19.3` | Analyser et transformer des images. |
-| [scikit-learn](https://scikit-learn.org/1.7/) | `sklearn` | `1.7.2` | Appliquer des traitements statistiques et des modèles d'apprentissage. |
-| [scipy](https://docs.scipy.org/doc/scipy-1.9.3/) | `scipy` | `1.9.3` | Effectuer des calculs scientifiques et statistiques. |
-| [xlrd](https://xlrd.readthedocs.io/en/latest/) | `xlrd` | `2.0.1` | Lire les anciens classeurs Excel `.xls`, pas les `.xlsx`. |
+Ces exemples de bibliothèques et d’usages ne garantissent pas la présence d’un paquet dans votre environnement. En cas d’écart, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital).
 
-Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples à la version de référence, sans supposer que les API plus récentes sont disponibles.
+| Paquet — documentation officielle | Import Python | Usage courant |
+| --- | --- | --- |
+| [Jinja2](https://jinja.palletsprojects.com/en/stable/) | `jinja2` | Produire du texte à partir de modèles. |
+| [Pillow](https://pillow.readthedocs.io/en/stable/) | `PIL` | Lire et transformer des images. |
+| [PyPDF2](https://pypdf2.readthedocs.io/en/3.x/) | `PyPDF2` | Lire des PDF et extraire leur texte, comme dans les exemples ci-dessus. |
+| [Shapely](https://shapely.readthedocs.io/en/maint-1.8/manual.html) | `shapely` | Manipuler des géométries et leurs intersections. |
+| [beautifulsoup4 (Beautiful Soup)](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) | `bs4` | Extraire des informations d'un document HTML. |
+| [cryptography](https://cryptography.io/en/42.0.7/) | `cryptography` | Utiliser des primitives cryptographiques. |
+| [numpy](https://numpy.org/doc/1.24/) | `numpy` | Calculer sur des tableaux numériques. |
+| [opencv-python-headless](https://docs.opencv.org/4.7.0/) | `cv2` | Traiter des images sans interface graphique. |
+| [openpyxl](https://openpyxl.readthedocs.io/en/3.1.2/) | `openpyxl` | Lire et écrire des classeurs Excel `.xlsx`. |
+| [pandas](https://pandas.pydata.org/pandas-docs/version/2.0.3/) | `pandas` | Transformer et rapprocher des données tabulaires. |
+| [pikepdf](https://pikepdf.readthedocs.io/en/stable/) | `pikepdf` | Manipuler la structure et les pages d'un PDF. |
+| [pyarrow](https://arrow.apache.org/docs/15.0/python/) | `pyarrow` | Lire et écrire des données au format Parquet ou Arrow. |
+| [rapidfuzz](https://rapidfuzz.github.io/RapidFuzz/) | `rapidfuzz` | Comparer des textes par similarité. |
+| [requests](https://requests.readthedocs.io/en/latest/) | `requests` | Appeler un service HTTP externe. |
+| [scikit-image](https://scikit-image.org/docs/0.19.x/) | `skimage` | Analyser et transformer des images. |
+| [scikit-learn](https://scikit-learn.org/1.7/) | `sklearn` | Appliquer des traitements statistiques et des modèles d'apprentissage. |
+| [scipy](https://docs.scipy.org/doc/scipy-1.9.3/) | `scipy` | Effectuer des calculs scientifiques et statistiques. |
+| [xlrd](https://xlrd.readthedocs.io/en/latest/) | `xlrd` | Lire les anciens classeurs Excel `.xls`, pas les `.xlsx`. |
 
-Cette sélection ne rend pas toutes les dépendances installées ni toutes leurs interfaces officiellement prises en charge. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
+Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples aux versions installées, sans supposer que les API plus récentes sont disponibles.
 
-### Identifier les versions sur une ancienne version de reciTAL
+Cette sélection n'est pas exhaustive. La présence d'un paquet ne garantit pas la prise en charge de toutes ses interfaces. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
 
-Le tableau ci-dessus est la référence officielle pour la version reciTAL indiquée dans cette documentation. Si votre environnement utilise une version antérieure, les bibliothèques disponibles et leurs versions peuvent différer. Vous pouvez alors utiliser ce **diagnostic facultatif** pour relever la version de Python et celle de quelques paquets. Exécutez-le dans un **job de test** du module **Code personnalisé** de votre environnement, avec **Expression d'entrée** à `None` et sans **Itérer sur l'entrée** :
+<a id="identifier-les-versions-sur-une-ancienne-version-de-recital"></a>
+
+### Vérifier les versions des bibliothèques Python
+
+Pour diagnostiquer un problème de compatibilité, relevez la version de Python et celle des bibliothèques utilisées. Dans un **job de test** du module **Code personnalisé**, réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**, puis exécutez ce code :
 
 ```python
 import sys
@@ -381,7 +389,7 @@ def execute_action(job, input):
     return StepActionType.done, {}
 ```
 
-Les résultats apparaissent dans l'**historique du job** : chaque paquet est indiqué avec sa version, ou comme `non installé` s'il est absent. Ce code ne renvoie aucune nouvelle donnée métier. Vous pouvez transmettre ce relevé à votre assistant de génération de code pour adapter ses exemples à votre ancienne version de reciTAL.
+Les résultats apparaissent dans l'**historique du job** : chaque paquet est indiqué avec sa version, ou comme `non installé` s'il est absent. Ce code ne renvoie aucune nouvelle donnée métier. Utilisez ce relevé pour choisir des exemples compatibles avec votre environnement.
 
 La présence d'un paquet ne garantit pas que toutes ses interfaces sont officiellement prises en charge ; les [limites de `librecital.Client`](#utiliser-les-api-recital-avec-librecital) restent applicables. Ne supposez pas pouvoir installer un paquet supplémentaire ou mettre à niveau les bibliothèques du module : [contactez l'équipe reciTAL](../../contact/nous-contacter.md) pour vérifier la disponibilité et la prise en charge de votre besoin.
 

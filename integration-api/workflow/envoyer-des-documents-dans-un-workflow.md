@@ -98,7 +98,7 @@ Les paramètres étant placés dans l'URL de création, traitez `webhook_token` 
 
 ### Exemple : créer un job avec des notifications personnalisées
 
-Cet exemple complet combine les données initiales, plusieurs fichiers, les options d'exécution et une notification authentifiée par paramètre de requête.
+Cet exemple transmet des données initiales et joint deux PDF dans la collection `pieces_jointes`. Il demande une notification à la fin du traitement, que le job réussisse ou échoue. Adaptez le nom de la collection et l'URL de réception à votre intégration.
 
 ```python
 import json
@@ -120,7 +120,7 @@ params = {
     "custom_metadata": "commande-2026-0042",
     "is_test": False,
     "webhook_url": "https://integration.example/callbacks",
-    "webhook_events": "start,state:change,success,failure",
+    "webhook_events": "success,failure",
     "webhook_token": os.environ["WEBHOOK_TOKEN"],
     "webhook_auth_type": "param",
     "webhook_auth_param": "callback_token",

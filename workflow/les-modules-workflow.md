@@ -83,7 +83,7 @@ La référence compte 20 pages. La plupart des modules possèdent leur propre pa
 * [Code-barres](modules/code-barres.md)
 
 {% hint style="warning" %}
-**Transfert d'e-mail** et **Envoi d'e-mail** apparaissent comme des cartes à venir dans la bibliothèque **Étapes**. Elles ne sont pas activables dans cette version.
+**Transfert d'e-mail** et **Envoi d'e-mail** apparaissent comme des cartes à venir dans la bibliothèque **Étapes**. Ces cartes ne permettent pas d'ajouter une étape à un Workflow.
 {% endhint %}
 
 ### Validation

@@ -28,9 +28,9 @@ La détection parcourt récursivement les étapes **Workflow** et analyse les r�
 
 1. Dans la liste des Workflows de l'environnement cible, cliquez sur **Importer un workflow**.
 2. Dans **Import**, choisissez **Workflow + dépendances (.zip)**.
-3. Sélectionnez l'archive et, si nécessaire, saisissez un autre nom pour le Workflow principal.
-4. Laissez **Mettre à jour les workflows et objets existants** décoché pour réutiliser les objets de même nom sans les modifier. Avant de cocher cette option, consultez la section **Résolution des références et collisions** : la mise à jour peut remplacer des objets partagés dans l'organisation cible.
-5. Lancez l'import.
+3. Renseignez **Nom du workflow**. Sans mise à jour, choisissez un nom qui n'est pas déjà utilisé dans l'organisation cible.
+4. Avant de choisir le ZIP, décidez si vous souhaitez **Mettre à jour les workflows et objets existants**. Laissez l'option décochée pour réutiliser les dépendances de même nom sans les modifier. Si vous la cochez, certains objets partagés peuvent être modifiés dès l'import, sans attendre l'activation du Workflow. Consultez la section **Résolution des références et collisions** avant de continuer.
+5. Cliquez sur **Sélectionner le fichier (.zip)** et choisissez l'archive. La sélection du ZIP peut lancer l'import sans confirmation supplémentaire.
 6. Dans le rapport **Workflow importé avec ses dépendances**, contrôlez les sections **Créés**, **Mis à jour**, **Réutilisés (le même nom existe déjà)** et **Avertissements**.
 7. Ouvrez le Workflow importé, corrigez les références ou configurations signalées, puis activez sa version brouillon après vos tests.
 

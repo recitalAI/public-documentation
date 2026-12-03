@@ -40,10 +40,10 @@ Nommez le datapoint, puis sélectionnez **Extraction method → Generative** dan
 
 <figure><img src="../.gitbook/assets/demarrage_datapoint_methods.png" alt="Choix de la méthode d'extraction"><figcaption>Méthodes d'extraction disponibles : Model (par défaut), Rules, Group, et Generative.</figcaption></figure>
 
-<figure><img src="../.gitbook/assets/demarrage_datapoint_generative_selected.png" alt="Méthode générative sélectionnée"><figcaption>Méthode Generative sélectionnée. La plateforme rappelle que les données sont transmises au provider LLM.</figcaption></figure>
+<figure><img src="../.gitbook/assets/demarrage_datapoint_generative_selected.png" alt="Méthode générative sélectionnée"><figcaption>Méthode Generative sélectionnée. La plateforme rappelle que les données sont transmises au fournisseur LLM.</figcaption></figure>
 
 {% hint style="info" %}
-Un datapoint génératif transmet le contenu du document au provider LLM configuré dans l'organisation.
+Un datapoint génératif transmet le contenu du document au fournisseur LLM configuré dans l'organisation.
 {% endhint %}
 
 Pour définir le prompt et régler les paramètres avancés, consultez la [configuration d’un datapoint génératif](../extraction/configurer-un-agent-dextraction/configurer-les-extracteurs-dun-agent.md#datapoint-generatif).
