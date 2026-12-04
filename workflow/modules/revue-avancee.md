@@ -131,7 +131,7 @@ Vous pouvez aussi fournir les propriétés suivantes dans les résultats personn
 | `external_id` | Identifiant métier facultatif du document dans Extract Review. |
 | `due_date` | Échéance facultative au format ISO 8601, par exemple `2026-11-10T16:00:00+00:00`. |
 
-Sans étape **Extraction**, définissez **Résultat d'extraction** sur `None`. Fournissez une référence exploitable dans `polyvore_reference` des **Résultats personnalisés** ou au moyen de l'expression dédiée décrite dans [Paramètres](#parametres).
+Sans étape **Extraction**, définissez **Résultat d'extraction** sur `None` et faites renvoyer un objet à **Résultats personnalisés**. Cet objet peut fournir `polyvore_reference`. Si vous fournissez la référence uniquement avec l'expression dédiée décrite dans [Paramètres](#parametres), renvoyez au minimum `{}` dans **Résultats personnalisés**.
 
 ### Valeurs simples et groupes
 
