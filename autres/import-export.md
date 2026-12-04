@@ -48,7 +48,9 @@ Le Workflow principal est importé comme brouillon. Un sous-Workflow nouvellemen
 | Ressources | Les fichiers détectés dans les étapes Python et les fichiers ajoutés dans **Objets supplémentaires** sont inclus. |
 | Fournisseurs OCR et LLM | Ils sont référencés par leur nom afin d'être recherchés dans l'organisation cible. Leur configuration et leurs identifiants ne sont pas exportés. |
 
-Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Avant de partager le ZIP, vérifiez que le code et les Ressources incluses ne contiennent pas de secrets. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible. Pour les étapes **Code personnalisé**, contrôlez également les [variables d'environnement et secrets de l'organisation cible](../workflow/modules/code-personnalise.md#adapter-la-configuration-entre-plusieurs-environnements) avant d'activer le Workflow.
+Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Avant de partager le ZIP, vérifiez que le code et les Ressources incluses ne contiennent pas de secrets. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible.
+
+Ni l'export JSON du Workflow ni le bundle ZIP n'exportent les variables d'organisation, ordinaires ou secrètes. Le code Python est transféré tel quel : les noms qu'il contient restent visibles et ne sont pas remappés. L'import ne crée ni ne remplace de variable, même avec la mise à jour des objets existants. Avant d'activer le Workflow, [configurez les variables d'environnement nécessaires dans l'organisation cible](../workflow/modules/code-personnalise.md#configurer-les-variables-denvironnement).
 
 ## Résolution des références et collisions
 

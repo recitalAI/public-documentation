@@ -169,29 +169,34 @@ Pour conserver le même **Code personnalisé** (Custom Code) entre vos organisat
 - Utilisez les **Ressources** pour les fichiers de configuration non sensibles, par exemple un fichier JSON regroupant plusieurs règles métier.
 - Pour les appels aux API internes de reciTAL pris en charge par [librecital.Client](#utiliser-les-api-recital-avec-librecital), utilisez directement `Client()` : il gère l'authentification de l'organisation sans jeton ni adresse à renseigner.
 
-### Configurer les variables d'environnement
+### Configurer les variables d'environnement {#configurer-les-variables-denvironnement}
 
-Dans l'espace **Workflows**, ouvrez l'onglet **Variables** de l'organisation dans laquelle votre code doit s'exécuter.
+En tant qu'administrateur de l'organisation, ouvrez **Workflows > Variables**. Les variables sont partagées par toutes les étapes **Code personnalisé** de cette organisation, dans les jobs de test comme dans les autres jobs. Elles ne sont pas propres à un Workflow. Pour séparer DEV et PROD, créez les mêmes noms dans les deux organisations, avec les valeurs de chacune.
 
-1. Lancez la création d'une variable.
-2. Renseignez son nom (lettres majuscules, chiffres et tirets bas), sa valeur et, si nécessaire, une description.
-3. Pour une valeur sensible, activez l'option de secret avant d'enregistrer.
-4. Enregistrez la variable. Répétez l'opération dans chaque organisation avec les mêmes noms, mais les valeurs propres à l'environnement.
+1. Cliquez sur **Créer** pour ouvrir **Nouvelle variable**.
+2. Renseignez le **Nom** et une **Valeur** non vide, puis une **Description** si nécessaire. Le nom doit commencer par une lettre de `A` à `Z` et ne peut contenir que des majuscules, des chiffres et des tirets bas (`_`), sur 64 caractères au maximum. Il doit être unique dans l'organisation. Si le nom est réservé par la plateforme, choisissez un préfixe propre à votre intégration.
+3. Pour une valeur sensible, activez **Secret**. Cliquez sur **Créer**.
 
-Une variable est destinée aux étapes **Code personnalisé** de son organisation. Une valeur définie comme secret est destinée à être masquée dans l'interface après enregistrement. N'utilisez pas le masquage comme protection contre du code Python qui lit la valeur : ne transmettez pas de secret dans les données du job et ne l'affichez pas dans les journaux.
+La valeur d'une variable ordinaire reste lisible par les administrateurs. La valeur d'un secret est masquée à la saisie et n'est plus accessible depuis l'onglet **Variables** après l'enregistrement. Le code Python de l'organisation peut toutefois la lire. Ne l'affichez pas dans les journaux, ne la renvoyez pas dans les données du job et ne comptez pas sur le masquage pour intercepter toutes les fuites.
+
+#### Modifier, remplacer ou supprimer une valeur
+
+Dans le menu de la variable, cliquez sur **Modifier**, puis sur **Enregistrer** après vos changements. Vous pouvez modifier la valeur et la description, mais pas le nom. Pour remplacer un jeton secret, saisissez sa nouvelle valeur. Laissez le champ vide pour conserver la valeur actuelle. Vous pouvez convertir une variable ordinaire en secret, mais pas l'inverse.
+
+La nouvelle valeur est prise en compte lors de la prochaine préparation d'une exécution de l'étape Python. Elle ne modifie pas une exécution déjà préparée. Avant de **Supprimer** une variable, vérifiez quels Workflows la lisent : sans cette variable, une lecture directe par son nom échoue.
 
 ### Utiliser les variables dans le code Python
 
-Dans le module **Code personnalisé**, utilisez `os.environ["NOM_VARIABLE"]` pour lire une variable d'environnement. Pour éviter qu'une configuration manquante ne soit remplacée par une valeur de production, vérifiez les variables requises avant tout appel à un service.
+Dans **Code personnalisé**, `os.environ["NOM_VARIABLE"]` renvoie une chaîne et lève `KeyError` si la variable manque. Pour une variable facultative, `os.environ.get("NOM_VARIABLE")` renvoie `None` si elle est absente. Pour une valeur obligatoire, arrêtez l'étape si elle manque plutôt que d'utiliser une valeur de production par défaut.
 
-Par exemple, créez les variables suivantes dans vos deux organisations. Les UUID sont fictifs ; saisissez pour chaque environnement un jeton de son propre service externe, sans le copier dans le code.
+Pour tester la configuration avec deux organisations de test, créez les variables suivantes en simulant DEV et PROD. Les UUID sont fictifs ; utilisez également un jeton fictif différent dans chaque organisation.
 
 | Nom | DEV | PROD | Secret |
 | --- | --- | --- | --- |
 | `TARGET_WORKFLOW_UUID` | `11111111-1111-4111-8111-111111111111` | `22222222-2222-4222-8222-222222222222` | Non |
 | `EXTERNAL_API_TOKEN` | Jeton de développement | Jeton de production | Oui |
 
-Pour contrôler la configuration sans appeler de service ni déclencher de job, réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**. Utilisez le même code dans les deux organisations :
+Dans chaque organisation, réglez **Expression d'entrée** sur `None`, désactivez **Itérer sur l'entrée** et utilisez le même code dans un job de test. L'exemple ne fait aucun appel réseau et ne lance pas le Workflow cible :
 
 ```python
 import os
@@ -213,7 +218,7 @@ def execute_action(job, input):
 
 Le code vérifie que l'UUID est valide et que le jeton est présent et non vide. En cas de configuration manquante ou invalide, il renvoie un état d'erreur. Il ne transmet que l'UUID non sensible aux étapes suivantes, jamais le jeton. Lors d'un job de test, vérifiez que `data['workflow_cible']` correspond bien au Workflow prévu dans l'organisation. Ce contrôle ne vérifie pas à lui seul les droits du jeton ni l'existence du Workflow cible.
 
-Avant de transférer ou d'activer un Workflow dans une autre organisation, contrôlez les variables attendues et leurs valeurs dans la destination. Ne supposez pas qu'un transfert de Workflow configure automatiquement ses variables ou ses secrets. Voir [Importer et exporter des configurations](../../autres/import-export.md).
+L'export du Workflow ne transfère pas ses variables d'organisation. Avant d'activer un Workflow importé, créez les variables manquantes dans l'organisation cible et vérifiez les valeurs déjà configurées. Voir [Exporter et importer des configurations](../../autres/import-export.md).
 
 ### Utiliser des Ressources pour les configurations non sensibles
 
