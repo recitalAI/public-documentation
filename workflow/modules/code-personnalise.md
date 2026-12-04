@@ -165,8 +165,9 @@ Définissez **Expression d'entrée** sur `data['montant']`. Respectez la casse e
 
 Pour conserver le même **Code personnalisé** (Custom Code) entre vos organisations de développement et de production (DEV / PROD), séparez les valeurs propres à chaque environnement du code Python.
 
-- Utilisez les **Variables** pour les valeurs de configuration individuelles, comme l'UUID du Workflow cible ou l'adresse d'une API externe. Pour les identifiants sensibles d'un service externe (jeton, clé API, mot de passe), utilisez une variable de type secret.
-- Utilisez les **Ressources** pour les fichiers de configuration non sensibles, par exemple un fichier JSON regroupant plusieurs règles métier.
+- Utilisez les **Variables** pour les paramètres individuels propres à chaque organisation, comme un seuil de confiance ou un identifiant non sensible.
+- Utilisez les **Variables** avec l'option **Secret** pour les identifiants sensibles d'un service externe : jeton, clé API ou mot de passe.
+- Utilisez les **Ressources** pour les fichiers de données structurées non sensibles, par exemple un référentiel de fournisseurs en JSON.
 - Pour les appels aux API internes de reciTAL pris en charge par [librecital.Client](#utiliser-les-api-recital-avec-librecital), utilisez directement `Client()` : il gère l'authentification de l'organisation sans jeton ni adresse à renseigner.
 
 ### Configurer les variables d'environnement {#configurer-les-variables-denvironnement}
@@ -189,54 +190,53 @@ La nouvelle valeur est prise en compte lors de la prochaine préparation d'une e
 
 Dans **Code personnalisé**, `os.environ["NOM_VARIABLE"]` renvoie une chaîne et lève `KeyError` si la variable manque. Pour une variable facultative, `os.environ.get("NOM_VARIABLE")` renvoie `None` si elle est absente. Pour une valeur obligatoire, arrêtez l'étape si elle manque plutôt que d'utiliser une valeur de production par défaut.
 
-Pour tester la configuration avec deux organisations de test, créez les variables suivantes en simulant DEV et PROD. Les UUID sont fictifs ; utilisez également un jeton fictif différent dans chaque organisation.
+Pour vérifier la configuration d'un seuil de confiance et d'un jeton d'API externe, créez ces variables dans deux organisations de test représentant DEV et PROD. Les jetons ci-dessous sont fictifs.
 
 | Nom | DEV | PROD | Secret |
 | --- | --- | --- | --- |
-| `TARGET_WORKFLOW_UUID` | `11111111-1111-4111-8111-111111111111` | `22222222-2222-4222-8222-222222222222` | Non |
-| `EXTERNAL_API_TOKEN` | Jeton de développement | Jeton de production | Oui |
+| `CONFIDENCE_THRESHOLD` | `0.75` | `0.90` | Non |
+| `EXTERNAL_API_TOKEN` | `jeton-fictif-dev` | `jeton-fictif-prod` | Oui |
 
-Dans chaque organisation, réglez **Expression d'entrée** sur `None`, désactivez **Itérer sur l'entrée** et utilisez le même code dans un job de test. L'exemple ne fait aucun appel réseau et ne lance pas le Workflow cible :
+Dans chaque organisation, réglez **Expression d'entrée** sur `None`, désactivez **Itérer sur l'entrée** et utilisez le même code dans un job de test. L'exemple ne fait aucun appel réseau :
 
 ```python
 import os
-from uuid import UUID
 
 
 def execute_action(job, input):
     try:
-        workflow_cible = str(UUID(os.environ["TARGET_WORKFLOW_UUID"]))
-        token = os.environ["EXTERNAL_API_TOKEN"]
+        seuil = float(os.environ["CONFIDENCE_THRESHOLD"])
+        jeton = os.environ["EXTERNAL_API_TOKEN"]
     except (KeyError, ValueError):
         return StepActionType.error, {}
 
-    if not token.strip():
+    if not (0 <= seuil <= 1) or not jeton.strip():
         return StepActionType.error, {}
 
-    return StepActionType.done, {"workflow_cible": workflow_cible}
+    return StepActionType.done, {"seuil_confiance": seuil}
 ```
 
-Le code vérifie que l'UUID est valide et que le jeton est présent et non vide. En cas de configuration manquante ou invalide, il renvoie un état d'erreur. Il ne transmet que l'UUID non sensible aux étapes suivantes, jamais le jeton. Lors d'un job de test, vérifiez que `data['workflow_cible']` correspond bien au Workflow prévu dans l'organisation. Ce contrôle ne vérifie pas à lui seul les droits du jeton ni l'existence du Workflow cible.
+Le code convertit le seuil, fourni sous forme de chaîne, en nombre et vérifie qu'il est compris entre 0 et 1 inclus. L'étape renvoie un état d'erreur si le seuil manque, n'est pas numérique ou est hors de cet intervalle, ou si le jeton manque ou est vide. En cas de succès, vérifiez dans le résultat du job que `data['seuil_confiance']` vaut `0.75` en DEV et `0.9` en PROD. Le code n'affiche ni ne renvoie le jeton et ne vérifie pas sa validité auprès du service externe.
 
 L'export du Workflow ne transfère pas ses variables d'organisation. Avant d'activer un Workflow importé, créez les variables manquantes dans l'organisation cible et vérifiez les valeurs déjà configurées. Voir [Exporter et importer des configurations](../../autres/import-export.md).
 
 ### Utiliser des Ressources pour les configurations non sensibles
 
-Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
+Les **Ressources** appartiennent à leur organisation. Créez dans chaque organisation un référentiel au même chemin relatif, `referentiels/fournisseurs.json`, qui associe les codes fournisseurs à leurs libellés. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
 
-Par exemple, dans l'organisation de développement, le contenu de `config/environnement.json` peut être :
-
-```json
-{"target_workflow_uuid": "11111111-1111-4111-8111-111111111111", "api_base_url": "https://api-dev.example.com", "seuil": 50}
-```
-
-Dans l'organisation de production, conservez le même chemin avec un contenu propre à la production :
+En DEV, utilisez par exemple ce référentiel fictif :
 
 ```json
-{"target_workflow_uuid": "22222222-2222-4222-8222-222222222222", "api_base_url": "https://api-prod.example.com", "seuil": 80}
+{"F001": "Papeterie Démo", "F099": "Fournisseur de test"}
 ```
 
-Le même code lit alors la Ressource de l'organisation où le job s'exécute. Définissez **Expression d'entrée** sur `data['montant']`, sans activer **Itérer sur l'entrée** :
+En PROD, conservez le même chemin et adaptez les valeurs. Exemple fictif :
+
+```json
+{"F001": "Papeterie des Tilleuls", "F002": "Atelier des Érables"}
+```
+
+Le même code consulte le référentiel de l'organisation où le job s'exécute. Définissez **Expression d'entrée** sur `data['code_fournisseur']` et désactivez **Itérer sur l'entrée**. Comme dans [Lire une Ressource](#lire-une-ressource), le chemin dans le code commence par `resources/` :
 
 ```python
 import json
@@ -244,15 +244,16 @@ from pathlib import Path
 
 
 def execute_action(job, input):
-    config = json.loads(Path("resources/config/environnement.json").read_text(encoding="utf-8"))
-    return StepActionType.done, {
-        "depasse_seuil": float(input) > config["seuil"],
-        "workflow_cible": config["target_workflow_uuid"],
-        "api_base_url": config["api_base_url"],
-    }
+    fichier = Path("resources/referentiels/fournisseurs.json")
+    fournisseurs = json.loads(fichier.read_text(encoding="utf-8"))
+    if input not in fournisseurs:
+        return StepActionType.error, {}
+    return StepActionType.done, {"libelle_fournisseur": fournisseurs[input]}
 ```
 
-Les valeurs ci-dessus sont fictives et non sensibles. Vérifiez que la Ressource existe dans chaque organisation avant d'exécuter le Workflow ; les données renvoyées seront visibles dans le job. Pour la lecture des fichiers, voir [Lire une Ressource](#lire-une-ressource).
+Avec la donnée d'entrée `{"code_fournisseur": "F001"}`, vérifiez que `data['libelle_fournisseur']` vaut `Papeterie Démo` en DEV et `Papeterie des Tilleuls` en PROD. Si le code fournisseur est absent du référentiel, par exemple `F999`, l'étape renvoie un état d'erreur sans libellé.
+
+Pour actualiser périodiquement le référentiel, vous pouvez [planifier un Workflow par CRON](sources.md#cron) et y ajouter une étape qui [remplace la Ressource via son API](#remplacer-une-ressource-json). La planification déclenche le Workflow ; elle ne met pas à jour le fichier à elle seule.
 
 Les **Ressources** restent des fichiers ordinaires consultables ou téléchargeables par les personnes autorisées à les gérer. Ne stockez pas de jeton, de clé API (API key), de `client_secret` ou d'autres secrets dans un fichier de Ressource, dans le code Python, dans les données renvoyées ou dans les sorties de `print()`. Utilisez les variables de type secret pour les identifiants d'API externes et [librecital.Client](#utiliser-les-api-recital-avec-librecital) pour l'authentification aux API internes prises en charge.
 
