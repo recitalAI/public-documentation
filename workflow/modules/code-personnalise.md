@@ -163,7 +163,61 @@ Définissez **Expression d'entrée** sur `data['montant']`. Respectez la casse e
 
 ## Adapter la configuration entre plusieurs environnements
 
-Pour garder le même **Code personnalisé** (Custom Code) entre un environnement de développement et un environnement de production (dev / prod), séparez du code les valeurs de configuration **non sensibles** : UUID du Workflow cible, adresse d'une API externe ou seuil de traitement. Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
+Pour conserver le même **Code personnalisé** (Custom Code) entre vos organisations de développement et de production (DEV / PROD), séparez les valeurs propres à chaque environnement du code Python.
+
+- Utilisez les **Variables** pour les valeurs de configuration individuelles, comme l'UUID du Workflow cible ou l'adresse d'une API externe. Pour les identifiants sensibles d'un service externe (jeton, clé API, mot de passe), utilisez une variable de type secret.
+- Utilisez les **Ressources** pour les fichiers de configuration non sensibles, par exemple un fichier JSON regroupant plusieurs règles métier.
+- Pour les appels aux API internes de reciTAL pris en charge par [librecital.Client](#utiliser-les-api-recital-avec-librecital), utilisez directement `Client()` : il gère l'authentification de l'organisation sans jeton ni adresse à renseigner.
+
+### Configurer les variables d'environnement
+
+Dans l'espace **Workflows**, ouvrez l'onglet **Variables** de l'organisation dans laquelle votre code doit s'exécuter.
+
+1. Lancez la création d'une variable.
+2. Renseignez son nom (lettres majuscules, chiffres et tirets bas), sa valeur et, si nécessaire, une description.
+3. Pour une valeur sensible, activez l'option de secret avant d'enregistrer.
+4. Enregistrez la variable. Répétez l'opération dans chaque organisation avec les mêmes noms, mais les valeurs propres à l'environnement.
+
+Une variable est destinée aux étapes **Code personnalisé** de son organisation. Une valeur définie comme secret est destinée à être masquée dans l'interface après enregistrement. N'utilisez pas le masquage comme protection contre du code Python qui lit la valeur : ne transmettez pas de secret dans les données du job et ne l'affichez pas dans les journaux.
+
+### Utiliser les variables dans le code Python
+
+Dans le module **Code personnalisé**, utilisez `os.environ["NOM_VARIABLE"]` pour lire une variable d'environnement. Pour éviter qu'une configuration manquante ne soit remplacée par une valeur de production, vérifiez les variables requises avant tout appel à un service.
+
+Par exemple, créez les variables suivantes dans vos deux organisations. Les UUID sont fictifs ; saisissez pour chaque environnement un jeton de son propre service externe, sans le copier dans le code.
+
+| Nom | DEV | PROD | Secret |
+| --- | --- | --- | --- |
+| `TARGET_WORKFLOW_UUID` | `11111111-1111-4111-8111-111111111111` | `22222222-2222-4222-8222-222222222222` | Non |
+| `EXTERNAL_API_TOKEN` | Jeton de développement | Jeton de production | Oui |
+
+Pour contrôler la configuration sans appeler de service ni déclencher de job, réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**. Utilisez le même code dans les deux organisations :
+
+```python
+import os
+from uuid import UUID
+
+
+def execute_action(job, input):
+    try:
+        workflow_cible = str(UUID(os.environ["TARGET_WORKFLOW_UUID"]))
+        token = os.environ["EXTERNAL_API_TOKEN"]
+    except (KeyError, ValueError):
+        return StepActionType.error, {}
+
+    if not token.strip():
+        return StepActionType.error, {}
+
+    return StepActionType.done, {"workflow_cible": workflow_cible}
+```
+
+Le code vérifie que l'UUID est valide et que le jeton est présent et non vide. En cas de configuration manquante ou invalide, il renvoie un état d'erreur. Il ne transmet que l'UUID non sensible aux étapes suivantes, jamais le jeton. Lors d'un job de test, vérifiez que `data['workflow_cible']` correspond bien au Workflow prévu dans l'organisation. Ce contrôle ne vérifie pas à lui seul les droits du jeton ni l'existence du Workflow cible.
+
+Avant de transférer ou d'activer un Workflow dans une autre organisation, contrôlez les variables attendues et leurs valeurs dans la destination. Ne supposez pas qu'un transfert de Workflow configure automatiquement ses variables ou ses secrets. Voir [Importer et exporter des configurations](../../autres/import-export.md).
+
+### Utiliser des Ressources pour les configurations non sensibles
+
+Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
 
 Par exemple, dans l'organisation de développement, le contenu de `config/environnement.json` peut être :
 
@@ -195,9 +249,7 @@ def execute_action(job, input):
 
 Les valeurs ci-dessus sont fictives et non sensibles. Vérifiez que la Ressource existe dans chaque organisation avant d'exécuter le Workflow ; les données renvoyées seront visibles dans le job. Pour la lecture des fichiers, voir [Lire une Ressource](#lire-une-ressource).
 
-**Identifiants (credentials) et secrets :** ne confondez pas cette configuration avec un coffre à secrets. Une Ressource est un fichier ordinaire : son contenu peut être consulté ou téléchargé par les personnes autorisées à gérer les Ressources de l'organisation et lu par le Code personnalisé. Il n'est pas masqué comme un secret. Pour un appel avec `requests` à une API externe exigeant un token, une clé API (API key) ou un `client_id` / `client_secret`, ne mettez pas ces identifiants dans cette Ressource de configuration ni en clair dans le code ou les sorties de `print()`. Le module ne propose pas de gestion client de variables d'environnement arbitraires ni de secrets masqués. Si votre intégration nécessite des identifiants, [contactez l'équipe reciTAL](../../contact/nous-contacter.md) pour définir une solution adaptée avant de la déployer ; une Ressource contenant des identifiants reste un fichier consultable, pas un stockage de secrets dédié.
-
-Pour l'authentification aux API reciTAL, utilisez [librecital.Client](#utiliser-les-api-recital-avec-librecital). Il prend en charge les appels vers les services Authentification, Extract et Workflows. Ne codez pas de jeton ou d'adresse interne reciTAL en dur.
+Les **Ressources** restent des fichiers ordinaires consultables ou téléchargeables par les personnes autorisées à les gérer. Ne stockez pas de jeton, de clé API (API key), de `client_secret` ou d'autres secrets dans un fichier de Ressource, dans le code Python, dans les données renvoyées ou dans les sorties de `print()`. Utilisez les variables de type secret pour les identifiants d'API externes et [librecital.Client](#utiliser-les-api-recital-avec-librecital) pour l'authentification aux API internes prises en charge.
 
 ## Utiliser les API reciTAL avec `librecital`
 
@@ -327,7 +379,7 @@ def execute_action(job, input):
     return StepActionType.done, {"reference_verifiee": response.json()}
 ```
 
-`api.example.com` est une adresse d'exemple, non un service reciTAL. Si le service est indisponible ou renvoie une erreur HTTP, l'étape échoue ; vérifiez l'accès réseau au référentiel concerné et adaptez le traitement de sa réponse. Ne placez pas d'identifiants sensibles en clair dans le code ni dans les sorties de `print()`.
+`api.example.com` est une adresse d'exemple, non un service reciTAL. Si le service est indisponible ou renvoie une erreur HTTP, l'étape échoue ; vérifiez l'accès réseau au référentiel concerné et adaptez le traitement de sa réponse. Pour les identifiants sensibles, utilisez les [variables d'environnement de type secret](#adapter-la-configuration-entre-plusieurs-environnements) ; ne les placez pas en clair dans le code ni dans les sorties de `print()`.
 
 ## Environnement Python et diagnostic
 

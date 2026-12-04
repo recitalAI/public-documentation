@@ -48,7 +48,7 @@ Le Workflow principal est importé comme brouillon. Un sous-Workflow nouvellemen
 | Ressources | Les fichiers détectés dans les étapes Python et les fichiers ajoutés dans **Objets supplémentaires** sont inclus. |
 | Fournisseurs OCR et LLM | Ils sont référencés par leur nom afin d'être recherchés dans l'organisation cible. Leur configuration et leurs identifiants ne sont pas exportés. |
 
-Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Avant de partager le ZIP, vérifiez que le code et les Ressources incluses ne contiennent pas de secrets. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible.
+Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Avant de partager le ZIP, vérifiez que le code et les Ressources incluses ne contiennent pas de secrets. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible. Pour les étapes **Code personnalisé**, contrôlez également les [variables d'environnement et secrets de l'organisation cible](../workflow/modules/code-personnalise.md#adapter-la-configuration-entre-plusieurs-environnements) avant d'activer le Workflow.
 
 ## Résolution des références et collisions
 
