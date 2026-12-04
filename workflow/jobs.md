@@ -12,11 +12,14 @@ Un Job représente le parcours d'un document au travers du Workflow vers lequel 
 Un job permet de :
 
 * Suivre la progression d'un document.
-* Identifier l'état d'un document : started, waiting, done, error, custom.
 * Consulter les données à chaque étape du Workflow.
 * Voir les logs à chaque étape du Workflow, et donc déboguer si besoin.
 * Télécharger les documents originaux et les documents générés.
 {% endhint %}
+
+## Statut d'exécution et état métier
+
+Le **statut** (`status` dans l'API) suit l'exécution du job : `created` (créé), `running` (en cours), `success` (terminé avec succès) ou `failure` (en échec). L'**état** (`state`) est distinct : il indique une étape métier si le Workflow le renseigne. Il ne permet pas de déduire le succès ou l'échec du job.
 
 ## Conservation et suppression des jobs
 

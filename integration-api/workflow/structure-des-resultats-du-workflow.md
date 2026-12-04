@@ -1,5 +1,21 @@
 # Workflow callback
 
+Une notification de job indique l'événement dans `event` et identifie l'exécution dans `job`. Les métadonnées personnalisées sont dans `job.custom_metadata`. Pour une notification `success`, lisez les sorties des étapes dans `data`. Les notifications `start` et `failure` n'incluent pas `data`.
+
+Extrait d'une notification de réussite (les autres propriétés sont omises) :
+
+```json
+{
+  "event": "success",
+  "job": {
+    "id": 123,
+    "status": "success",
+    "custom_metadata": "commande-0042"
+  },
+  "data": {}
+}
+```
+
 ## Structure du Workflow
 
 Les données du Workflows vont être constituées de l'ensemble des étapes successives de ce dernier. Prenons par exemple le Workflow suivant :
@@ -10,22 +26,21 @@ Chaque étape que l'on rajoute dans le Workflow possède un paramètre "Clé de 
 
 <figure><img src="../../.gitbook/assets/image (128).png" alt="Paramètre Clé de sortie d&#x27;une étape du Workflow"><figcaption></figcaption></figure>
 
-La sortie du JSON aura donc la structure suivante :
+Voici un schéma annoté des données du Workflow après ces étapes. Les accolades contenant `...` représentent des résultats omis ; ce bloc n'est pas un document JSON à copier.
 
-```json
+```text
 {
   "classify": {...}, // Les résultats de l'étape de classification
   "split-pdf": {...}, // Les résultats de l'étape de déliassage
-  "extract": {...}, // Les résultats de l'étape d'extraction
-  "custom_metadata": null // Renvoie le paramètre "custom_metadata" s'il est utilisé
+  "extract": {...} // Les résultats de l'étape d'extraction
 }
 ```
 
 ## Structure d'une étape
 
-Le contenu d'une clé de sortie n'est pas directement le résultat du module : celui-ci est encapsulé, à côté des identifiants de l'Agent et du job qui l'ont produit. Pour une étape d'extraction :
+Le contenu d'une clé de sortie n'est pas directement le résultat du module : celui-ci est encapsulé, à côté des identifiants de l'Agent et du job qui l'ont produit. Pour une étape d'extraction, le schéma annoté est le suivant :
 
-```json
+```text
 {
   "extract": {          // La clé de sortie de l'étape
     "doctype": 2028,    // Identifiant de l'Agent d'extraction

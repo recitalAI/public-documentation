@@ -1,22 +1,21 @@
 # Structure des résultats d'extraction
 
-Le JSON de réponse envoyé au callback a cette structure :
+Les structures annotées ci-dessous montrent où lire les résultats d'extraction. Elles ne constituent pas des documents JSON à copier tels quels.
 
 ## Où trouver ces données
 
 La structure décrite sur cette page est celle du **résultat d'extraction** lui-même. Selon la façon dont l'extraction est appelée, il n'est pas au même endroit :
 
 * **Appel direct de l'API d'extraction** — le JSON détaillé plus bas est renvoyé tel quel au callback.
-* **Étape d'extraction dans un Workflow** — il est encapsulé sous la clé de sortie de l'étape, à côté des identifiants de l'Agent et du job :
+* **Étape d'extraction dans un Workflow** — dans `data` de la notification de réussite, il est encapsulé sous la clé de sortie de l'étape, à côté des identifiants de l'Agent et du job :
 
-```json
+```text
 {
     "extract": {          // Clé de sortie de l'étape d'extraction du workflow
         "doctype": 2028,  // Identifiant de l'Agent d'extraction
         "job": 2840990,   // Identifiant du job d'extraction
         "result": { ... } // Le résultat d'extraction détaillé ci-dessous
-    },
-    "custom_metadata": null
+    }
 }
 ```
 
@@ -26,7 +25,7 @@ La clé (`extract` dans l'exemple) est la **clé de sortie** configurée sur l'�
 
 ## Le résultat d'extraction
 
-```json
+```text
 {
     "id": int, // Identifiant de l'extraction (= "job" dans l'enveloppe workflow)
     "name": str, // Nom du fichier
@@ -43,7 +42,7 @@ La clé (`extract` dans l'exemple) est la **clé de sortie** configurée sur l'�
     "values": [...],
     "document_type_id": int, // Identifiant de l'Agent (= "doctype" dans l'enveloppe workflow)
     "correction_external_link": null, // Si la correction manuelle est activée, génère un lien publique avec un token valid X heures (configurable)
-    "custom_metadata": null, // Renvoie le paramètre "custom_medata" s'il a été utilisé lors de l'appel
+    "custom_metadata": null, // Renvoie le paramètre "custom_metadata" s'il a été utilisé lors de l'appel
     "is_ocrized": true,
     "user_correction": true, // Indique si la correction manuelle est activée sur l'Agent
     "groups": [...],
@@ -57,7 +56,7 @@ La clé (`extract` dans l'exemple) est la **clé de sortie** configurée sur l'�
 
 Liste chaque champ (extrait ou non) ne faisant pas partie d'un groupe. Un champ aura la structure suivante :&#x20;
 
-```json
+```text
 {
     "data_point_id": ..., // Identifiant du champ extrait
     "data_point_name": "...", // Nom de l'extracteur
@@ -91,7 +90,7 @@ Liste chaque champ (extrait ou non) ne faisant pas partie d'un groupe. Un champ 
 
 Liste chaque groupe de champs. Un groupe aura la structure suivante :
 
-```json
+```text
 {
     "group_id": ..., // Identifiant du groupe
     "group_name": "...", // Nom du groupe
@@ -116,7 +115,7 @@ Liste chaque groupe de champs. Un groupe aura la structure suivante :
                     "valid_value": null,
                     "valid_location": null,
                     "normalized_value_type": "string",
-                    "normalized_value": "..." // Str, Int ou Float
+                    "normalized_value": "...", // Str, Int ou Float
                     "prevalidated": null,
                     "business_rule_strings": [],
                     "label_display_name": "..." // Nom du champ
@@ -158,7 +157,7 @@ Liste chaque groupe de champs. Un groupe aura la structure suivante :
 
 Liste chaque objet détecté (uniquement si les options "détecter signature" ou "détecter QR code" sont activés dans l'Agent d'extraction. Un objet aura la structure suivante :&#x20;
 
-```json
+```text
 {
     "object_dp_name": "SIGNATURE", // "SIGNATURE", "QR_CODE"
     "object_dp_id": ...,

@@ -45,7 +45,7 @@ Vous n'avez pas à convertir manuellement la sortie d'Extraction dans ce parcour
 
 ## Préparer des résultats personnalisés {#preparer-des-resultats-personnalises-2612x}
 
-**Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
+**Résultats personnalisés** accepte une expression qui renvoie un objet. La fusion avec le **Résultat d'extraction** se fait au premier niveau : si les deux objets contiennent la même propriété, la valeur personnalisée la remplace en entier. Les objets imbriqués et les listes ne sont pas fusionnés. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
 
 Par exemple, si Code personnalisé renvoie une clé `review_personnalisee`, configurez :
 

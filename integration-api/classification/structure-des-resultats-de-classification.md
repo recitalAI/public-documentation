@@ -6,7 +6,11 @@ Les structures ci-dessous sont celles renvoyées par l'API de classification. Ap
 
 ## Classification simple
 
-```json
+`prediction.label` contient la catégorie retenue par le classifieur ; `prediction.probabilities` contient les scores par catégorie. Pour un modèle entraîné avec un seuil configuré, le classifieur peut renvoyer `Unknown` si le seuil n'est pas atteint. Utilisez `label` pour connaître le résultat plutôt que de le recalculer à partir des scores.
+
+La structure annotée ci-dessous est illustrative ; ce n'est pas un document JSON à copier.
+
+```text
 {
     "correction_external_link": null // URL public vers la revue de classification si activée
     "token": null,
@@ -19,10 +23,10 @@ Les structures ci-dessous sont celles renvoyées par l'API de classification. Ap
         "probabilities": { // Les probabilités pour chaque catégorie
             "Label1": 0.08173,
             "Label2": 0.01386,
-            "Label3": 0.90145,
+            "Label3": 0.90441
         },
         "pages": [...], // Ne pas utiliser
-        "label": "Label1" // La catégorie prédite par le modèle
+        "label": "Label3" // La catégorie prédite par le modèle
     },
     "document": {
         "id": int, // Identifiant de la classification
@@ -43,7 +47,9 @@ Les structures ci-dessous sont celles renvoyées par l'API de classification. Ap
 
 ## Déliassage (Classification page à page)
 
-```json
+Structure annotée (non exécutable) :
+
+```text
 {
     "correction_external_link": null // URL public vers la revue de classification si activée
     "token": null,

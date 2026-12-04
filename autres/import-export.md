@@ -10,6 +10,8 @@ Un transfert ne remplace pas la préparation de l'environnement cible : vérifie
 
 ## Transférer un Workflow avec ses dépendances depuis l'interface
 
+Vous devez disposer de droits d'administration dans l'organisation source pour exporter le ZIP et dans l'organisation cible pour l'importer.
+
 Le bundle est une archive ZIP qui regroupe le Workflow et ses dépendances.
 
 ### Exporter le bundle
@@ -54,7 +56,7 @@ Ni l'export JSON du Workflow ni le bundle ZIP n'exportent les variables d'organi
 
 ## Résolution des références et collisions
 
-Les identifiants internes changent entre organisations. Lors de l'import, reciTAL remappe les références détectées vers les objets importés ou trouvés dans la cible.
+Lors de l'import, reciTAL raccorde les références prises en charge aux objets importés ou trouvés dans la cible. Le Workflow principal ne peut pas porter le même nom qu'un sous-Workflow de l'archive, même si la mise à jour est activée. Sans mise à jour, son nom doit aussi être distinct de celui des Workflows actifs ou en brouillon dans la cible.
 
 ### Sans mise à jour
 
@@ -96,14 +98,14 @@ Pour contrôler explicitement la réutilisation ou la mise à jour par nom, util
 
 ## Automatiser le transfert d'un Workflow avec l'API
 
-Authentifiez-vous comme indiqué dans [Authentification](../integration-api/authentification.md).
+Utilisez un jeton autorisé à administrer les Workflows dans l'organisation où vous effectuez l'opération (voir [Authentification](../integration-api/authentification.md)). Dans les routes ci-dessous, `{workflow_id}` est l'identifiant numérique d'une version du Workflow, et non son UUID.
 
 | Méthode et route | Paramètres et réponse |
 | --- | --- |
 | `GET /workflows/api/v1/workflows/bundle/{workflow_id}/dependencies/` | Renvoie `workflows`, `objects`, `references`, `resources` et `warnings`. |
 | `GET /workflows/api/v1/workflows/bundle/resources/` | Liste les chemins de Ressources exportables. `name_filter` est facultatif ; `limit` vaut `100` et `offset` vaut `0` par défaut. Le total est fourni dans `X-Total-Count`. |
 | `POST /workflows/api/v1/workflows/bundle/{workflow_id}/export/` | Corps JSON facultatif : `extra`, liste d'objets `{ "type", "id" }`, et `resources`, liste de chemins supplémentaires. `callback_url` est un paramètre de requête facultatif. Réponse `202` : `{ "export_id": "…" }`. |
-| `GET /workflows/api/v1/workflows/bundle/exports/{export_id}/` | Télécharge le ZIP lorsqu'il est prêt. Renvoie `404` pendant la préparation et `400` avec la cause si l'export a échoué. Le téléchargement ne peut être effectué qu'une fois. |
+| `GET /workflows/api/v1/workflows/bundle/exports/{export_id}/` | Télécharge le ZIP lorsqu'il est prêt. Renvoie `404` si le ZIP n'est pas disponible, notamment pendant sa préparation, et `400` avec la cause si l'export a échoué. Le téléchargement ne peut être effectué qu'une fois. |
 | `POST /workflows/api/v1/workflows/bundle/import/` | Multipart : `bundle_file` obligatoire, `name` facultatif et `update=false` par défaut. Réponse `201` avec `workflow`, `workflows`, `objects`, `resources` et `warnings`. Renvoie notamment `409` en cas de collision du Workflow principal sans mise à jour. |
 
 Les valeurs acceptées dans `extra[].type` sont `extraction_agent`, `classification_agent`, `classification_model` et `review_queue`. Ajoutez les Ressources séparément dans `resources` avec leur chemin relatif.
@@ -147,5 +149,7 @@ Avant d'activer ou d'utiliser la configuration importée :
 5. contrôlez les Ressources créées, conservées ou remplacées, en particulier les fichiers de configuration ;
 6. vérifiez les Agents, modèles, files de revue et sous-Workflows réutilisés ou mis à jour ;
 7. exécutez un test avec des documents représentatifs avant l'activation et avant toute utilisation en production.
+
+Si l'import échoue, des Agents, modèles ou files de revue peuvent déjà avoir été créés ou mis à jour. Contrôlez-les dans l'organisation cible avant de relancer l'import.
 
 Pour distribuer une configuration réutilisable depuis un dépôt plutôt que pour réaliser un transfert ponctuel, consultez [Blueprints](../guide-utilisateur/design/blueprints.md).

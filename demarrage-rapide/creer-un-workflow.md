@@ -30,7 +30,7 @@ Pour choisir les étapes à ajouter, consultez le [catalogue des modules Workflo
 
 ## 4. Tester et publier
 
-Une fois les transitions définies, le bouton **Test workflow** lance un test à blanc sur un document fourni. Quand la validation passe, **Publish version** rend le Workflow actif et utilisable via l'API ou via la connexion d'une boîte mail.
+Une fois les transitions définies, utilisez **Test workflow** pour exécuter le brouillon sur un document de test, sans le publier. Les modules s'exécutent réellement : vérifiez leurs destinations avant de lancer le test. Quand le résultat est correct, cliquez sur **Publish version** pour publier et activer le Workflow. Consultez le [guide de test d'un Workflow](../workflow/creer-un-workflow.md#tester-un-workflow) pour en savoir plus.
 
 ## Pour aller plus loin
 

@@ -10,13 +10,13 @@ Vous devez identifier le Workflow avec **un seul** des paramètres de requête s
 | --- | --- | --- |
 | `workflow_uuid` | Chaîne | UUID du Workflow, stable entre ses versions. La version active correspondante est utilisée. |
 | `workflow_id` | Entier | Identifiant d'une version précise du Workflow. |
-| `workflow_name` | Chaîne | Nom exact du Workflow dans l'organisation. |
+| `workflow_name` | Chaîne | Nom exact du Workflow dans l'organisation. Sélectionne sa version active. |
 
-L'absence d'identifiant ou l'utilisation simultanée de plusieurs identifiants renvoie une erreur `422`. Un Workflow introuvable renvoie `404` ; un Workflow qui ne peut pas être instancié renvoie `412`.
+L'absence d'identifiant ou l'utilisation simultanée de plusieurs identifiants renvoie une erreur `422`. Si le sélecteur ne trouve aucune version, l'API renvoie `404`. Si la version trouvée ne peut pas être instanciée (`Workflow is not instantiatable.`), l'API renvoie `412`. Une version archivée est un exemple de version non instanciable.
 
 ### Exemple minimal avec un fichier
 
-L'exemple suivant envoie un PDF dans la collection `file`. Le nom de la partie multipart devient le nom de la collection dans le job.
+L'exemple suivant envoie un PDF dans la collection `file`. Le nom de la partie multipart devient le nom de la collection dans le job. Si le Workflow comporte des étapes **Sources**, il doit comporter une source **API** pour démarrer depuis cet appel.
 
 ```python
 import os
@@ -51,7 +51,7 @@ Tous les paramètres du tableau suivant se transmettent dans la chaîne de requ�
 | --- | --- | --- | --- | --- |
 | `workflow_id`, `workflow_uuid` ou `workflow_name` | Entier ou chaîne | Oui, exactement un | Aucun | Sélectionne le Workflow comme décrit ci-dessus. |
 | `start` | Booléen | Non | `true` | `true` démarre le job ; `false` crée le job sans l'exécuter. Démarrez-le ensuite avec `POST /workflows/api/v1/jobs/{job_id}/start`. |
-| `delay` | Entier, en secondes | Non | Aucun | Retarde la tâche d'exécution lorsque `start=true`. Le job passe néanmoins à l'état démarré et l'événement `start` est envoyé avant ce délai. Avec `start=false`, la valeur n'est pas conservée : transmettez de nouveau `delay` lors de l'appel à `/start`. |
+| `delay` | Entier, en secondes | Non | Aucun | Retarde la tâche d'exécution lorsque `start=true`. Le statut passe à `running` et la notification `start`, si elle est configurée et retenue par le filtre, est tentée avant ce délai. Avec `start=false`, la valeur n'est pas conservée : transmettez de nouveau `delay` lors de l'appel à `/start`. |
 | `custom_metadata` | Chaîne de 512 caractères au maximum | Non | `null` | Associe une valeur libre au job ; elle figure aussi dans les notifications du job. |
 | `is_test` | Booléen | Non | `false` | Marque le job comme job de test. Cette valeur figure dans les réponses, les notifications et les traces, et elle est transmise aux éventuels sous-Workflows. |
 
@@ -66,7 +66,7 @@ Le format du corps détermine la manière de transmettre les données initiales 
 | `application/json` | Le corps complet doit être un objet JSON. Un corps absent ou vide produit `{}`. Un tableau, une chaîne ou une autre valeur JSON est refusé. | Aucun fichier dans cet appel. |
 | `multipart/form-data` | Partie facultative nommée `data`, avec un nom de fichier et le type de contenu `application/json`. Son contenu doit être un objet JSON. | Toutes les autres parties doivent avoir un nom de fichier. Le nom de la partie devient la collection ; plusieurs fichiers peuvent utiliser le même nom de collection. |
 
-Les champs multipart simples sans nom de fichier ne sont pas acceptés : placez les paramètres de création dans la chaîne de requête. Les noms de fichiers contenant notamment un chemin comme `../document.pdf` sont refusés.
+Placez les paramètres de création dans la chaîne de requête. L'API renvoie `422` si les données initiales ne sont pas un objet JSON valide. Elle renvoie `400` notamment pour une partie fichier non vide sans nom de fichier ou pour un nom de fichier refusé, par exemple `../document.pdf`. Un rejet du multipart peut laisser un job créé sans le démarrer. Vérifiez les jobs avant de renvoyer la requête.
 
 Le schéma OpenAPI multipart affiche seulement les collections génériques `file`, `email` et `attachments`, ainsi que `data`. Le handler accepte pourtant n'importe quel nom de collection pour les parties contenant un fichier. Le schéma est donc illustratif et non exhaustif sur ce point.
 
@@ -160,7 +160,7 @@ Avec `start=true`, l'API crée le job, enregistre ses fichiers et appelle son d�
 
 <a id="envoyer-des-fichiers-a-un-job-existant"></a>
 
-Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
+Avec `start=false`, la réponse contient un job au statut `created`, avec `step_id` et `started_at` à `null`. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
 
 Consultez la [structure des résultats du Workflow](structure-des-resultats-du-workflow.md) pour interpréter le contenu des notifications.
 

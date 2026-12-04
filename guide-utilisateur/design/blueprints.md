@@ -38,7 +38,7 @@ Les fournisseurs OCR et LLM ne sont pas exportés avec leurs identifiants ou leu
 
 ## Configurer un dépôt
 
-Dans le menu latéral, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
+Munissez-vous de l'adresse du registre OCI qui héberge le dépôt et des identifiants nécessaires pour y accéder. Dans le menu latéral, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
 
 1. Cliquez sur **Créer un dépôt de blueprints**.
 2. Saisissez un **Nom** pour identifier le dépôt dans la Suite.
@@ -78,7 +78,7 @@ Pour installer un Blueprint :
 1. Vérifiez son contenu dans **Détails du blueprint**.
 2. Ouvrez les actions de sa ligne et cliquez sur **Installer**.
 3. Confirmez avec **Installer** dans la fenêtre **Installer le blueprint**.
-4. Attendez la notification de fin, puis vérifiez dans chaque produit que les objets attendus sont présents avant de les utiliser.
+4. Attendez la notification de fin, puis vérifiez dans chaque produit que les objets attendus sont présents avant de les utiliser. La notification ne garantit pas que tous les objets ont été créés.
 
 L'installation est possible depuis un dépôt en lecture seule. Elle n'écrase pas automatiquement un objet portant déjà le nom demandé : l'objet en conflit est ignoré et l'installation continue avec les autres éléments. Choisissez donc des noms uniques et contrôlez tous les objets après l'installation.
 
