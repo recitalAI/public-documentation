@@ -1,8 +1,7 @@
 ---
 description: >-
-  Le modèle d'extraction est le moteur de votre Agent. La première phase d'un
-  projet d'extraction est donc l'entraînement de ce modèle afin d'extraire les
-  informations pertinentes de vos documents.
+  Ce parcours explique comment entraîner un modèle d'extraction afin d'extraire
+  les informations pertinentes de vos documents.
 ---
 
 # Entraîner un modèle d'extraction

@@ -163,21 +163,80 @@ Définissez **Expression d'entrée** sur `data['montant']`. Respectez la casse e
 
 ## Adapter la configuration entre plusieurs environnements
 
-Pour garder le même **Code personnalisé** (Custom Code) entre un environnement de développement et un environnement de production (dev / prod), séparez du code les valeurs de configuration **non sensibles** : UUID du Workflow cible, adresse d'une API externe ou seuil de traitement. Les **Ressources** appartiennent à leur organisation. Créez dans chacune une Ressource au même chemin relatif, `config/environnement.json`, avec des valeurs différentes. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
+Pour conserver le même **Code personnalisé** (Custom Code) entre vos organisations de développement et de production (DEV / PROD), séparez les valeurs propres à chaque environnement du code Python.
 
-Par exemple, dans l'organisation de développement, le contenu de `config/environnement.json` peut être :
+- Utilisez les **Variables** pour les paramètres individuels propres à chaque organisation, comme un seuil de confiance ou un identifiant non sensible.
+- Utilisez les **Variables** avec l'option **Secret** pour les identifiants sensibles d'un service externe : jeton, clé API ou mot de passe.
+- Utilisez les **Ressources** pour les fichiers de données structurées non sensibles, par exemple un référentiel de fournisseurs en JSON.
+- Pour les appels aux API internes de reciTAL pris en charge par [librecital.Client](#utiliser-les-api-recital-avec-librecital), utilisez directement `Client()` : il gère l'authentification de l'organisation sans jeton ni adresse à renseigner.
 
-```json
-{"target_workflow_uuid": "11111111-1111-4111-8111-111111111111", "api_base_url": "https://api-dev.example.com", "seuil": 50}
+### Configurer les variables d'environnement {#configurer-les-variables-denvironnement}
+
+En tant qu'administrateur de l'organisation, ouvrez **Workflows > Variables**. Les variables sont partagées par toutes les étapes **Code personnalisé** de cette organisation, dans les jobs de test comme dans les autres jobs. Elles ne sont pas propres à un Workflow. Pour séparer DEV et PROD, créez les mêmes noms dans les deux organisations, avec les valeurs de chacune.
+
+1. Cliquez sur **Créer** pour ouvrir **Nouvelle variable**.
+2. Renseignez le **Nom** et une **Valeur** non vide, puis une **Description** si nécessaire. Le nom doit commencer par une lettre de `A` à `Z` et ne peut contenir que des majuscules, des chiffres et des tirets bas (`_`), sur 64 caractères au maximum. Il doit être unique dans l'organisation. Si le nom est réservé par la plateforme, choisissez un préfixe propre à votre intégration.
+3. Pour une valeur sensible, activez **Secret**. Cliquez sur **Créer**.
+
+La valeur d'une variable ordinaire reste lisible par les administrateurs. La valeur d'un secret est masquée à la saisie et n'est plus accessible depuis l'onglet **Variables** après l'enregistrement. Le code Python de l'organisation peut toutefois la lire. Ne l'affichez pas dans les journaux, ne la renvoyez pas dans les données du job et ne comptez pas sur le masquage pour intercepter toutes les fuites.
+
+#### Modifier, remplacer ou supprimer une valeur
+
+Dans le menu de la variable, cliquez sur **Modifier**, puis sur **Enregistrer** après vos changements. Vous pouvez modifier la valeur et la description, mais pas le nom. Pour remplacer un jeton secret, saisissez sa nouvelle valeur. Laissez le champ vide pour conserver la valeur actuelle. Vous pouvez convertir une variable ordinaire en secret, mais pas l'inverse.
+
+La nouvelle valeur est prise en compte lors de la prochaine préparation d'une exécution de l'étape Python. Elle ne modifie pas une exécution déjà préparée. Avant de **Supprimer** une variable, vérifiez quels Workflows la lisent : sans cette variable, une lecture directe par son nom échoue.
+
+### Utiliser les variables dans le code Python
+
+Dans **Code personnalisé**, `os.environ["NOM_VARIABLE"]` renvoie une chaîne et lève `KeyError` si la variable manque. Pour une variable facultative, `os.environ.get("NOM_VARIABLE")` renvoie `None` si elle est absente. Pour une valeur obligatoire, arrêtez l'étape si elle manque plutôt que d'utiliser une valeur de production par défaut.
+
+Pour vérifier la configuration d'un seuil de confiance et d'un jeton d'API externe, créez ces variables dans deux organisations de test représentant DEV et PROD. Les jetons ci-dessous sont fictifs.
+
+| Nom | DEV | PROD | Secret |
+| --- | --- | --- | --- |
+| `CONFIDENCE_THRESHOLD` | `0.75` | `0.90` | Non |
+| `EXTERNAL_API_TOKEN` | `jeton-fictif-dev` | `jeton-fictif-prod` | Oui |
+
+Dans chaque organisation, réglez **Expression d'entrée** sur `None`, désactivez **Itérer sur l'entrée** et utilisez le même code dans un job de test. L'exemple ne fait aucun appel réseau :
+
+```python
+import os
+
+
+def execute_action(job, input):
+    try:
+        seuil = float(os.environ["CONFIDENCE_THRESHOLD"])
+        jeton = os.environ["EXTERNAL_API_TOKEN"]
+    except (KeyError, ValueError):
+        return StepActionType.error, {}
+
+    if not (0 <= seuil <= 1) or not jeton.strip():
+        return StepActionType.error, {}
+
+    return StepActionType.done, {"seuil_confiance": seuil}
 ```
 
-Dans l'organisation de production, conservez le même chemin avec un contenu propre à la production :
+Le code convertit le seuil, fourni sous forme de chaîne, en nombre et vérifie qu'il est compris entre 0 et 1 inclus. L'étape renvoie un état d'erreur si le seuil manque, n'est pas numérique ou est hors de cet intervalle, ou si le jeton manque ou est vide. En cas de succès, vérifiez dans le résultat du job que `data['seuil_confiance']` vaut `0.75` en DEV et `0.9` en PROD. Le code n'affiche ni ne renvoie le jeton et ne vérifie pas sa validité auprès du service externe.
+
+L'export du Workflow ne transfère pas ses variables d'organisation. Avant d'activer un Workflow importé, créez les variables manquantes dans l'organisation cible et vérifiez les valeurs déjà configurées. Voir [Exporter et importer des configurations](../../autres/import-export.md).
+
+### Utiliser des Ressources pour les configurations non sensibles
+
+Les **Ressources** appartiennent à leur organisation. Créez dans chaque organisation un référentiel au même chemin relatif, `referentiels/fournisseurs.json`, qui associe les codes fournisseurs à leurs libellés. Le [transfert avec dépendances](../../autres/import-export.md) peut inclure les Ressources détectées ou sélectionnées. À l'import, une Ressource différente au même chemin est conservée par défaut, ou remplacée si la mise à jour est activée : vérifiez que les valeurs de la destination restent appropriées.
+
+En DEV, utilisez par exemple ce référentiel fictif :
 
 ```json
-{"target_workflow_uuid": "22222222-2222-4222-8222-222222222222", "api_base_url": "https://api-prod.example.com", "seuil": 80}
+{"F001": "Papeterie Démo", "F099": "Fournisseur de test"}
 ```
 
-Le même code lit alors la Ressource de l'organisation où le job s'exécute. Définissez **Expression d'entrée** sur `data['montant']`, sans activer **Itérer sur l'entrée** :
+En PROD, conservez le même chemin et adaptez les valeurs. Exemple fictif :
+
+```json
+{"F001": "Papeterie des Tilleuls", "F002": "Atelier des Érables"}
+```
+
+Le même code consulte le référentiel de l'organisation où le job s'exécute. Définissez **Expression d'entrée** sur `data['code_fournisseur']` et désactivez **Itérer sur l'entrée**. Comme dans [Lire une Ressource](#lire-une-ressource), le chemin dans le code commence par `resources/` :
 
 ```python
 import json
@@ -185,19 +244,18 @@ from pathlib import Path
 
 
 def execute_action(job, input):
-    config = json.loads(Path("resources/config/environnement.json").read_text(encoding="utf-8"))
-    return StepActionType.done, {
-        "depasse_seuil": float(input) > config["seuil"],
-        "workflow_cible": config["target_workflow_uuid"],
-        "api_base_url": config["api_base_url"],
-    }
+    fichier = Path("resources/referentiels/fournisseurs.json")
+    fournisseurs = json.loads(fichier.read_text(encoding="utf-8"))
+    if input not in fournisseurs:
+        return StepActionType.error, {}
+    return StepActionType.done, {"libelle_fournisseur": fournisseurs[input]}
 ```
 
-Les valeurs ci-dessus sont fictives et non sensibles. Vérifiez que la Ressource existe dans chaque organisation avant d'exécuter le Workflow ; les données renvoyées seront visibles dans le job. Pour la lecture des fichiers, voir [Lire une Ressource](#lire-une-ressource).
+Avec la donnée d'entrée `{"code_fournisseur": "F001"}`, vérifiez que `data['libelle_fournisseur']` vaut `Papeterie Démo` en DEV et `Papeterie des Tilleuls` en PROD. Si le code fournisseur est absent du référentiel, par exemple `F999`, l'étape renvoie un état d'erreur sans libellé.
 
-**Identifiants (credentials) et secrets :** ne confondez pas cette configuration avec un coffre à secrets. Une Ressource est un fichier ordinaire : son contenu peut être consulté ou téléchargé par les personnes autorisées à gérer les Ressources de l'organisation et lu par le Code personnalisé. Il n'est pas masqué comme un secret. Pour un appel avec `requests` à une API externe exigeant un token, une clé API (API key) ou un `client_id` / `client_secret`, ne mettez pas ces identifiants dans cette Ressource de configuration ni en clair dans le code ou les sorties de `print()`. Le module ne propose pas de gestion client de variables d'environnement arbitraires ni de secrets masqués. Si votre intégration nécessite des identifiants, [contactez l'équipe reciTAL](../../contact/nous-contacter.md) pour définir une solution adaptée avant de la déployer ; une Ressource contenant des identifiants reste un fichier consultable, pas un stockage de secrets dédié.
+Pour actualiser périodiquement le référentiel, vous pouvez [planifier un Workflow par CRON](sources.md#cron) et y ajouter une étape qui [remplace la Ressource via son API](#remplacer-une-ressource-json). La planification déclenche le Workflow ; elle ne met pas à jour le fichier à elle seule.
 
-Pour l'authentification aux API reciTAL, utilisez [librecital.Client](#utiliser-les-api-recital-avec-librecital). Il prend en charge les appels vers les services Authentification, Extract et Workflows. Ne codez pas de jeton ou d'adresse interne reciTAL en dur.
+Les **Ressources** restent des fichiers ordinaires consultables ou téléchargeables par les personnes autorisées à les gérer. Ne stockez pas de jeton, de clé API (API key), de `client_secret` ou d'autres secrets dans un fichier de Ressource, dans le code Python, dans les données renvoyées ou dans les sorties de `print()`. Utilisez les variables de type secret pour les identifiants d'API externes et [librecital.Client](#utiliser-les-api-recital-avec-librecital) pour l'authentification aux API internes prises en charge.
 
 ## Utiliser les API reciTAL avec `librecital`
 
@@ -215,7 +273,11 @@ Le dossier local `resources/` est une copie préparée pour l'exécution en cour
 | Créer | `POST /auth/api/v1/resources/files/` avec le paramètre facultatif `folder` | Multipart dont le champ fichier est `file_in`. La création échoue si le chemin existe déjà. |
 | Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire (`application/octet-stream`). Le remplacement échoue si le chemin n'existe pas. |
 
-Cet exemple lit `config/compteurs.json`, incrémente le compteur `executions`, puis remplace la Ressource en encodant explicitement le JSON en UTF-8 :
+Dans une organisation de test, créez une Ressource dédiée `config/compteurs.json` avec l'objet JSON `{"executions": 0}`. Réglez **Expression d'entrée** sur `None` et désactivez l'itération.
+
+Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation. Limitez l'opération aux Workflows autorisés et évitez les exécutions simultanées : le `PUT` remplace le fichier partagé et peut écraser les modifications d'une autre exécution.
+
+Cet exemple incrémente le compteur `executions` et enregistre le JSON en UTF-8 :
 
 ```python
 import json
@@ -234,7 +296,9 @@ def execute_action(job, input):
         )
         response.raise_for_status()
         compteurs = json.loads(response.content.decode("utf-8"))
-        compteurs["executions"] = int(compteurs.get("executions", 0)) + 1
+        if not isinstance(compteurs, dict) or type(compteurs.get("executions")) is not int:
+            raise ValueError("La Ressource doit contenir un compteur 'executions' entier.")
+        compteurs["executions"] += 1
 
         texte = json.dumps(compteurs, ensure_ascii=False, indent=2) + "\n"
         contenu = texte.encode("utf-8")
@@ -249,11 +313,11 @@ def execute_action(job, input):
     return StepActionType.done, {"compteur_executions": compteurs["executions"]}
 ```
 
-Définissez **Expression d'entrée** sur `None` et désactivez l'itération. Créez d'abord la Ressource `config/compteurs.json` avec un objet JSON tel que `{"executions": 0}`. Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation : ce code remplace un fichier partagé et persistant, pas seulement une copie locale. Limitez cette opération aux Workflows autorisés et évitez des exécutions simultanées qui pourraient lire la même valeur puis écraser leurs modifications respectives. La copie déjà présente dans `resources/` pendant l'exécution courante n'est pas actualisée après le `PUT` ; les exécutions suivantes reçoivent la version persistée.
+Pour vérifier le résultat du test, ouvrez `config/compteurs.json` dans **Ressources** et contrôlez la valeur de `executions`. La copie locale dans `resources/` n'est pas actualisée par le `PUT`.
 
 ### Joindre au job un fichier généré par le code
 
-Pour joindre un fichier texte au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id` :
+Pour joindre un rapport texte au job courant, réglez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Le code envoie le rapport avec un `POST` multipart vers l'API des fichiers du job, identifié par `job.id` :
 
 ```python
 from librecital import Client
@@ -273,7 +337,7 @@ def execute_action(job, input):
     }
 ```
 
-Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
+Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, passez une liste de couples comme argument `files` de `client.post()` :
 
 ```python
 files=[
@@ -282,7 +346,9 @@ files=[
 ]
 ```
 
-Après le succès du `POST`, une étape suivante peut sélectionner `files['rapports']`. Dans un autre module **Code personnalisé**, les fichiers sont disponibles sous `files/rapports/` ; par exemple, l'expression `[f.name for f in files['rapports']]`, avec l'itération activée, transmet chaque nom à ce code :
+#### Relire le rapport dans une étape suivante
+
+Pour tester la lecture dans une autre étape **Code personnalisé**, réglez **Expression d'entrée** sur `[f.name for f in files['rapports']]` et activez **Itérer sur l'entrée**. Le code ci-dessous lit le fichier correspondant au nom qu'il reçoit :
 
 ```python
 from pathlib import Path
@@ -319,7 +385,7 @@ def execute_action(job, input):
     return StepActionType.done, {"reference_verifiee": response.json()}
 ```
 
-`api.example.com` est une adresse d'exemple, non un service reciTAL. Si le service est indisponible ou renvoie une erreur HTTP, l'étape échoue ; vérifiez l'accès réseau au référentiel concerné et adaptez le traitement de sa réponse. Ne placez pas d'identifiants sensibles en clair dans le code ni dans les sorties de `print()`.
+`api.example.com` est une adresse d'exemple, non un service reciTAL. Si le service est indisponible ou renvoie une erreur HTTP, l'étape échoue ; vérifiez l'accès réseau au référentiel concerné et adaptez le traitement de sa réponse. Pour les identifiants sensibles, utilisez les [variables d'environnement de type secret](#adapter-la-configuration-entre-plusieurs-environnements) ; ne les placez pas en clair dans le code ni dans les sorties de `print()`.
 
 ## Environnement Python et diagnostic
 
@@ -329,9 +395,9 @@ Pour les besoins courants, utilisez `requests` pour appeler des API HTTP externe
 
 Le module **Code personnalisé** utilise **Python 3.11** en production. La [bibliothèque standard Python 3.11](https://docs.python.org/3.11/library/index.html) est disponible, notamment `json`, `csv`, `re`, `datetime` et `pathlib`. Pour analyser un message électronique au format binaire, vous pouvez par exemple utiliser `from email.parser import BytesParser`, sans bibliothèque tierce.
 
-### Référence des bibliothèques tierces — v26.8.36
+### Bibliothèques tierces {#reference-des-bibliotheques-tierces-v26.8.36}
 
-Cette référence concerne le module **Code personnalisé** en production avec reciTAL **v26.8.36**. Le tableau indique les versions issues des dépendances verrouillées de cette version de production. Elles peuvent changer lors des mises à jour, notamment de sécurité : ne les considérez pas comme des garanties permanentes ni comme une référence pour un autre environnement. Pour diagnostiquer un écart, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital).
+Le tableau indique les versions exactes des bibliothèques tierces retenues pour **Code personnalisé** dans reciTAL **v26.8.36**. Ces versions proviennent des dépendances verrouillées de cette release ; elles ne sont pas garanties pour d’autres releases. En cas de problème de compatibilité, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital) pour adapter votre code, y compris les exemples générés par IA, aux bibliothèques de votre environnement.
 
 | Paquet — documentation officielle | Import Python | Version de référence | Usage courant |
 | --- | --- | --- | --- |
@@ -354,13 +420,13 @@ Cette référence concerne le module **Code personnalisé** en production avec r
 | [scipy](https://docs.scipy.org/doc/scipy-1.9.3/) | `scipy` | `1.9.3` | Effectuer des calculs scientifiques et statistiques. |
 | [xlrd](https://xlrd.readthedocs.io/en/latest/) | `xlrd` | `2.0.1` | Lire les anciens classeurs Excel `.xls`, pas les `.xlsx`. |
 
-Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples à la version de référence, sans supposer que les API plus récentes sont disponibles.
+Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples aux versions installées, sans supposer que les API plus récentes sont disponibles.
 
-Cette sélection ne rend pas toutes les dépendances installées ni toutes leurs interfaces officiellement prises en charge. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
+Cette sélection n'est pas exhaustive. La présence d'un paquet ne garantit pas la prise en charge de toutes ses interfaces. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
 
-### Identifier les versions sur une ancienne version de reciTAL
+### Vérifier les versions des bibliothèques Python {#identifier-les-versions-sur-une-ancienne-version-de-recital}
 
-Le tableau ci-dessus est la référence officielle pour la version reciTAL indiquée dans cette documentation. Si votre environnement utilise une version antérieure, les bibliothèques disponibles et leurs versions peuvent différer. Vous pouvez alors utiliser ce **diagnostic facultatif** pour relever la version de Python et celle de quelques paquets. Exécutez-le dans un **job de test** du module **Code personnalisé** de votre environnement, avec **Expression d'entrée** à `None` et sans **Itérer sur l'entrée** :
+Pour diagnostiquer un problème de compatibilité, relevez la version de Python et celle des bibliothèques utilisées. Dans un **job de test** du module **Code personnalisé**, réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**, puis exécutez ce code :
 
 ```python
 import sys
@@ -377,7 +443,7 @@ def execute_action(job, input):
     return StepActionType.done, {}
 ```
 
-Les résultats apparaissent dans l'**historique du job** : chaque paquet est indiqué avec sa version, ou comme `non installé` s'il est absent. Ce code ne renvoie aucune nouvelle donnée métier. Vous pouvez transmettre ce relevé à votre assistant de génération de code pour adapter ses exemples à votre ancienne version de reciTAL.
+Les résultats apparaissent dans l'**historique du job** : chaque paquet est indiqué avec sa version, ou comme `non installé` s'il est absent. Ce code ne renvoie aucune nouvelle donnée métier. Utilisez ce relevé pour choisir des exemples compatibles avec votre environnement.
 
 La présence d'un paquet ne garantit pas que toutes ses interfaces sont officiellement prises en charge ; les [limites de `librecital.Client`](#utiliser-les-api-recital-avec-librecital) restent applicables. Ne supposez pas pouvoir installer un paquet supplémentaire ou mettre à niveau les bibliothèques du module : [contactez l'équipe reciTAL](../../contact/nous-contacter.md) pour vérifier la disponibilité et la prise en charge de votre besoin.
 

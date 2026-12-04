@@ -4,16 +4,16 @@ description: Partager et réutiliser des configurations reciTAL entre environnem
 
 # Blueprints
 
-Un Blueprint regroupe des configurations reciTAL dans un dépôt partagé. Vous pouvez le publier une première fois, installer son contenu dans une autre organisation, puis publier de nouvelles versions. Contrairement à un export ponctuel de Workflow, le Blueprint reste consultable et réutilisable depuis son dépôt.
+Un Blueprint regroupe des configurations reciTAL que vous pouvez publier dans un dépôt, puis installer dans une autre organisation. Par exemple, publiez un Workflow de recette pour installer sa configuration en production. Vous pouvez ensuite publier de nouvelles versions du même Blueprint. Contrairement à un export ponctuel de Workflow, le Blueprint reste consultable et réutilisable depuis son dépôt.
 
 ## Prérequis et droits
 
 L'entrée **Blueprints** est accessible aux administrateurs de l'organisation.
 
-Deux niveaux d'accès au registre OCI qui héberge le dépôt sont distingués :
+Choisissez le dépôt selon votre objectif :
 
-- **lecture seule** : consulter, synchroniser et installer les Blueprints ;
-- **lecture et écriture** : mêmes actions, avec en plus la publication, la modification et la suppression de Blueprints.
+- **Installer une configuration** : un dépôt en lecture seule permet de consulter, de synchroniser et d'installer les Blueprints.
+- **Partager vos propres configurations** : utilisez un dépôt dont les identifiants autorisent l'écriture pour publier, modifier ou supprimer des Blueprints.
 
 La Suite détecte si les identifiants du dépôt autorisent l'écriture. S'ils ne l'autorisent pas, le dépôt affiche **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
 
@@ -78,7 +78,7 @@ Pour installer un Blueprint :
 1. Vérifiez son contenu dans **Détails du blueprint**.
 2. Ouvrez les actions de sa ligne et cliquez sur **Installer**.
 3. Confirmez avec **Installer** dans la fenêtre **Installer le blueprint**.
-4. Attendez la notification de fin, puis vérifiez les objets créés dans chaque produit.
+4. Attendez la notification de fin, puis vérifiez dans chaque produit que les objets attendus sont présents avant de les utiliser.
 
 L'installation est possible depuis un dépôt en lecture seule. Elle n'écrase pas automatiquement un objet portant déjà le nom demandé : l'objet en conflit est ignoré et l'installation continue avec les autres éléments. Choisissez donc des noms uniques et contrôlez tous les objets après l'installation.
 

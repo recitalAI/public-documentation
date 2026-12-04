@@ -4,7 +4,7 @@ description: Soumettre un résultat d'extraction à une revue humaine dans un Wo
 
 # Module Workflow : Revue d'extraction
 
-**Dépendance produit : Extract.** Le module **Revue d'extraction** suspend le Workflow pendant qu'un opérateur vérifie et corrige un résultat d'extraction.
+Le module **Revue d'extraction** suspend le Workflow pendant qu'un opérateur vérifie et corrige un résultat d'extraction.
 
 <figure><img src="../../.gitbook/assets/image (122).png" alt="Écran de revue d'une extraction"><figcaption>Écran de revue d'une extraction.</figcaption></figure>
 

@@ -4,11 +4,11 @@ Un Workflow orchestre plusieurs étapes (extraction, classification, post-traite
 
 ## 1. Créer le Workflow
 
-Dans la sidebar, cliquer **Workflows** puis le bouton **Create workflow**.
+Dans le menu latéral, cliquez sur **Workflows**, puis sur **Create workflow**.
 
 <figure><img src="../.gitbook/assets/demarrage_workflows_list.png" alt="Liste des Workflows"><figcaption>Liste des Workflows existants. Bouton de création en haut à droite.</figcaption></figure>
 
-Renseigner le nom puis **Save** pour entrer dans l'éditeur.
+Saisissez le nom, puis cliquez sur **Save** pour ouvrir l’éditeur.
 
 <figure><img src="../.gitbook/assets/demarrage_workflow_create_form.png" alt="Formulaire de création"><figcaption>Étape unique &#x2014; un nom et Save.</figcaption></figure>
 
@@ -16,17 +16,17 @@ Renseigner le nom puis **Save** pour entrer dans l'éditeur.
 
 Le canvas s'ouvre en mode **Draft** avec deux étapes par défaut : **Start** (entrée) et **Done** (sortie). Aucune transition n'est définie — la liste de validation à gauche signale les erreurs structurelles à corriger avant publication.
 
-<figure><img src="../.gitbook/assets/demarrage_workflow_canvas_empty.png" alt="Canvas vide"><figcaption>Canvas avec Start et Done par défaut. Le panneau de gauche liste les erreurs de configuration.</figcaption></figure>
+<figure><img src="../.gitbook/assets/demarrage_workflow_canvas_empty.png" alt="Éditeur du Workflow en brouillon avec les étapes Start et Done"><figcaption>Canvas avec Start et Done par défaut. Le panneau de gauche liste les erreurs de configuration.</figcaption></figure>
 
 ## 3. Ajouter des étapes
 
-Cliquer **Add step** ouvre la **Steps Library** : un catalogue de modules filtrables par 16 étiquettes (Action, AI agent, Archive, Automation, Classification, Code, Document, Email, Extraction, Generation, Input, Output, Post-processing, Review, State, Validation).
+Cliquez sur **Add step** pour ouvrir la **Steps Library** : un catalogue de modules filtrables par 16 étiquettes (Action, AI agent, Archive, Automation, Classification, Code, Document, Email, Extraction, Generation, Input, Output, Post-processing, Review, State, Validation).
 
 <figure><img src="../.gitbook/assets/demarrage_workflow_steps_library.png" alt="Steps Library"><figcaption>Steps Library &#x2014; modules filtrables par étiquette ; le champ de recherche filtre par nom. Le nombre de modules par catégorie dépend des Agents et modèles de votre organisation.</figcaption></figure>
 
-Cliquer sur un module l'ajoute au canvas. Connecter ensuite les transitions entre Start, vos étapes, et Done.
+Cliquez sur un module pour l’ajouter au canvas. Reliez ensuite **Start**, vos étapes et **Done** en ajoutant des transitions.
 
-Pour le détail des modules disponibles, voir [Les modules de Workflow](../workflow/les-modules-workflow.md).
+Pour choisir les étapes à ajouter, consultez le [catalogue des modules Workflow](../workflow/les-modules-workflow.md).
 
 ## 4. Tester et publier
 

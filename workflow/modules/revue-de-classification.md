@@ -4,7 +4,7 @@ description: Soumettre un résultat de classification de document à une revue h
 
 # Module Workflow : Revue de classification
 
-**Dépendance produit : Classify.** Le module **Revue de classification** suspend le Workflow pendant qu'un opérateur vérifie une classification de document.
+Le module **Revue de classification** suspend le Workflow pendant qu'un opérateur vérifie une classification de document.
 
 <figure><img src="../../.gitbook/assets/image (1).png" alt="Écran de revue d'une classification"><figcaption>Écran de revue d'une classification.</figcaption></figure>
 

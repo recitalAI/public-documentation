@@ -4,7 +4,7 @@ description: Classer un e-mail dans un Workflow avec un modèle de classificatio
 
 # Module Workflow : Classification E-mail
 
-**Dépendance produit : Classify.** Le module **Classification E-mail** classe un e-mail avec un modèle configuré dans l'organisation. Il peut transmettre au modèle les pièces jointes issues de l'étape **Ingérer des e-mails**.
+Le module **Classification E-mail** classe un e-mail avec un modèle configuré dans l'organisation. Il peut transmettre au modèle les pièces jointes issues de l'étape **Ingérer des e-mails**.
 
 ## Entrée
 

@@ -41,7 +41,7 @@ Une expression telle que `data['extract']` peut aussi sélectionner des données
 
 | Paramètre | Explication et exemple |
 | --- | --- |
-| Fournisseur | Champ affiché dans la configuration. Dans cette version, le **Modèle** sélectionné détermine le fournisseur effectivement utilisé. |
+| Fournisseur | Champ affiché dans la configuration. Le **Modèle** sélectionné détermine le fournisseur utilisé. |
 | Modèle | Modèle de langage disponible dans l'organisation. |
 | Invite | Instruction envoyée au modèle, par exemple `Résume le document pour {data.client.name}.` |
 | Inclure le fichier | Joint au message le ou les fichiers sélectionnés. |

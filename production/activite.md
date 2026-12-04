@@ -4,7 +4,7 @@ L'écran **Activity** montre le volume de documents traités par les Agents et l
 
 ## Accès
 
-Dans la barre latérale, cliquer sur **Activity**. Trois onglets segmentent les statistiques par type :
+Dans la barre latérale, cliquez sur **Activity**. Trois onglets segmentent les statistiques par type :
 
 - **Extraction**
 - **Classification**

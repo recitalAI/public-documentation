@@ -334,7 +334,7 @@ Les constantes de la feuille `Constants` ne sont pas disponibles dans les formul
 
 ### Feuille `Constants`
 
-La feuille `Constants` entralise des valeurs techniques réutilisables dans les règles de validation. Les en-têtes sont :
+La feuille `Constants` centralise des valeurs techniques réutilisables dans les règles de validation. Les en-têtes sont :
 
 * name
 * data type

@@ -4,7 +4,7 @@ description: Extraire les données d'un document dans un Workflow avec un Agent 
 
 # Module Workflow : Extraction
 
-**Dépendance produit : Extract.** Le module **Extraction** utilise un Agent d'extraction configuré dans l'organisation. Les cartes portant le nom d'un Agent sont des raccourcis vers ce même module.
+Le module **Extraction** utilise un Agent d'extraction configuré dans l'organisation. Les cartes portant le nom d'un Agent sont des raccourcis vers ce même module.
 
 ## Entrée
 

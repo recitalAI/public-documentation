@@ -22,7 +22,7 @@ Saisir le nom du label, puis cliquez sur `AJOUTER`.
 Une bonne pratique pour les tableaux peut être d'ajouter un préfixe "LIGNE\_" ou "ITEM\_" avant le nom du champ (par exemple, LIGNE\_DESIGNATION, LIGNE\_QUANTITE, LIGNE\_PRIX\_HT). Cela permettra de les identifier plus facilement lors de la configuration de l'Agent d'extraction.
 {% endhint %}
 
-**Autoriser les sauts de ligne:** Désactiver l'option pour les champs ne pouvant pas être sur plusieurs lignes (eg. un montant).
+**Autoriser les sauts de ligne:** Désactiver l'option pour les champs ne pouvant pas être sur plusieurs lignes (par exemple, un montant).
 
 **Etiquette en colonne**: Activer l'option permet de faire en sorte qu'un champ numérique ne soit pas extrait partiellement (par exemple, "1 035 684" -> "1 035").
 
@@ -45,8 +45,9 @@ Afin d'annoter correctement, il est indispensable de suivre les deux principes d
 1.  **Annotation exhaustive** : Il est essentiel d'annoter de manière exhaustive chaque information pertinente sur le document, et ce à chaque occurrence. L'objectif est de montrer explicitement au modèle où et comment localiser l'information, indépendamment des pratiques usuelles ou de l'intuition des utilisateurs.
 
     _Exemple: Si le numéro SIREN de l'émetteur apparaît à la fois dans l'entête et le pied de page d'un document, il doit être annoté dans ces deux sections pour assurer une extraction complète et précise._
-2. **Annotation cohérente** : Il est crucial que chaque information soit annotée de manière uniforme sur tous les documents similaires. Cela évite d'introduire des ambiguïtés qui pourraient désorienter le modèle.\
-   \&#xNAN;_Exemple: Si un fournisseur place systématiquement le numéro de facture à un emplacement inattendu, par exemple après un libellé "numéro de commande", il est important de continuer à récupérer l'information à cet emplacement spécifique pour toutes les factures de ce fournisseur. Bien que non conventionnel, cet emplacement reste constant et doit être respecté pour garantir la précision de l'extraction des données._
+2. **Annotation cohérente** : Il est crucial que chaque information soit annotée de manière uniforme sur tous les documents similaires. Cela évite d'introduire des ambiguïtés qui pourraient désorienter le modèle.
+
+   _Exemple : Si un fournisseur place systématiquement le numéro de facture à un emplacement inattendu, par exemple après un libellé "numéro de commande", il est important de continuer à récupérer l'information à cet emplacement spécifique pour toutes les factures de ce fournisseur. Bien que non conventionnel, cet emplacement reste constant et doit être respecté pour garantir la précision de l'extraction des données._
 
 Respectez ces deux principes lors de l'annotation.
 

@@ -98,7 +98,7 @@ Les paramètres étant placés dans l'URL de création, traitez `webhook_token` 
 
 ### Exemple : créer un job avec des notifications personnalisées
 
-Cet exemple complet combine les données initiales, plusieurs fichiers, les options d'exécution et une notification authentifiée par paramètre de requête.
+Cet exemple transmet des données initiales et joint deux PDF dans la collection `pieces_jointes`. Il demande une notification à la fin du traitement, que le job réussisse ou échoue. Adaptez le nom de la collection et l'URL de réception à votre intégration.
 
 ```python
 import json
@@ -120,7 +120,7 @@ params = {
     "custom_metadata": "commande-2026-0042",
     "is_test": False,
     "webhook_url": "https://integration.example/callbacks",
-    "webhook_events": "start,state:change,success,failure",
+    "webhook_events": "success,failure",
     "webhook_token": os.environ["WEBHOOK_TOKEN"],
     "webhook_auth_type": "param",
     "webhook_auth_param": "callback_token",
@@ -154,15 +154,15 @@ Pour authentifier la notification dans un en-tête plutôt que dans l'URL, utili
 
 ## Réponse et démarrage effectif
 
-Une création acceptée renvoie HTTP `200` avec le job, notamment son `id`, ses dates, le Workflow, l'étape courante, `parent_id`, `custom_metadata`, `is_test`, `state`, `status` et les données initiales dans `data`.
+Une réponse HTTP `200` confirme la création du job, pas la réussite du traitement. Relevez son `id` pour le retrouver dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow et consultez `status` pour connaître son statut d'exécution. La réponse contient aussi les dates, le Workflow, l'étape courante, `parent_id`, `custom_metadata`, `is_test`, `state` et les données initiales dans `data`.
 
-Avec `start=true`, le handler crée d'abord le job et ses fichiers, puis appelle son démarrage avant de répondre. Le travail des étapes reste asynchrone. Une réponse `200` confirme donc la création du job, pas la réussite de son traitement ; vérifiez `status` et suivez le job dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow. Les notifications `success` et `failure` permettent aussi de suivre son résultat.
+Avec `start=true`, l'API crée le job, enregistre ses fichiers et appelle son démarrage avant de répondre. Les étapes s'exécutent de façon asynchrone. Les notifications `success` et `failure` permettent de suivre le résultat du traitement.
 
 <a id="envoyer-des-fichiers-a-un-job-existant"></a>
 
 Avec `start=false`, la réponse contient un job sans étape ni état d'exécution. Vous pouvez ensuite le démarrer avec `POST /workflows/api/v1/jobs/{job_id}/start` ; le paramètre de requête facultatif `delay` applique alors le délai de démarrage. Pour joindre des fichiers dans l'appel de création, utilisez le [corps multipart](#donnees-initiales-et-fichiers).
 
-Pour consulter la structure des notifications, voir [Workflow callback](structure-des-resultats-du-workflow.md).
+Consultez la [structure des résultats du Workflow](structure-des-resultats-du-workflow.md) pour interpréter le contenu des notifications.
 
 ## Référence API
 

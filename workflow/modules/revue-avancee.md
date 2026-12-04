@@ -8,7 +8,7 @@ Le module **Revue avancée** crée un document dans une file d'attente de revue 
 
 ## Relier Extraction à Revue avancée
 
-Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
+Pour envoyer un résultat d'extraction en revue, placez **Revue avancée** après une étape **Extraction**, puis choisissez la **File d'attente** de destination. Avec la **Clé de sortie** `extract`, conservez la valeur par défaut `result['extract']` dans **Résultat d'extraction** : le module récupère alors automatiquement la référence et le nom du document, puis convertit les champs simples et les groupes au format de la revue.
 
 ### Distinguer les deux formats
 
@@ -21,7 +21,7 @@ Après la fin d'Extraction, `result['extract']` contient une enveloppe dont la c
 ```json
 {
   "result": {
-    "name": "facture-42.pdf",
+    "name": "piece-identite-42.pdf",
     "polyvore_reference": "REFERENCE_DOCUMENT_EXISTANT",
     "values": [
       {
@@ -41,7 +41,7 @@ La revue reçoit la valeur normalisée `1980-01-02` pour le champ `date_naissanc
 - convertit chaque champ d'une occurrence de groupe et lui attribue un même `index` ;
 - ordonne les occurrences de chaque groupe d'après la première zone trouvée, par page puis de haut en bas et de gauche à droite. Les occurrences sans zone sont placées après les autres.
 
-Vous n'avez donc plus à convertir manuellement la sortie native d'Extraction pour le cas courant. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
+Vous n'avez pas à convertir manuellement la sortie d'Extraction dans ce parcours. La [structure des résultats d'Extraction](../../integration-api/extraction/structure-des-resultats-dextraction.md) reste utile pour construire des personnalisations.
 
 ## Préparer des résultats personnalisés {#preparer-des-resultats-personnalises-2612x}
 
@@ -73,7 +73,13 @@ la liste `values` personnalisée remplace entièrement la conversion automatique
 
 ### Exemple complet avec Code personnalisé
 
-Cet exemple suppose que l'étape **Extraction** utilise la **Clé de sortie** `extract` et que la file contient un champ `date_naissance`. Dans **Code personnalisé**, définissez **Expression d'entrée** sur `data['extract']['result']`, sans itération :
+Utilisez un document et un Agent qui produisent le champ `date_naissance`. Configurez les étapes dans cet ordre :
+
+| Étape | Réglages |
+| --- | --- |
+| **Extraction** | Réglez la **Clé de sortie** sur `extract`. |
+| **Code personnalisé** | Réglez **Expression d'entrée** sur `data['extract']['result']`, sans itération. Utilisez le code ci-dessous. |
+| **Revue avancée** | Sélectionnez une file contenant le champ `date_naissance`. Réglez **Résultat d'extraction** sur `result['extract']` et **Résultats personnalisés** sur `result['review_personnalisee']`. |
 
 ```python
 def execute_action(job, input):
@@ -108,7 +114,7 @@ Le résultat Extraction fournit la référence et le nom du document. L'objet pe
 
 `require_review: True` affiche la consigne tant que la valeur n'a pas été modifiée. Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
 
-Testez le Workflow, ouvrez le document dans la file et vérifiez la référence, l'identifiant externe, la valeur et la consigne.
+Testez le Workflow, puis ouvrez le document dans la file. Vérifiez la référence du document, l'identifiant externe de la forme `workflow-job-<id>`, la date et la consigne de vérification.
 
 ## Format attendu en entrée
 

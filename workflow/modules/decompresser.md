@@ -4,7 +4,7 @@ description: Extraire les fichiers d'une archive ou d'un e-mail dans une collect
 
 # Module Workflow : Décompresser
 
-**Dépendance produit : Classify.** Le module **Décompresser** extrait le contenu d'une archive ou d'un e-mail dans une collection de fichiers.
+Le module **Décompresser** extrait le contenu d'une archive ou d'un e-mail dans une collection de fichiers.
 
 ## Entrée
 

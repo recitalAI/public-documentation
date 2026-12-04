@@ -94,7 +94,7 @@
 
 * [Version 26.12.x](changelogs/version-26.12.x.md)
 * [Version 26.8.x (06/10/2026)](changelogs/version-26.8.x-06-10-2026.md)
-* [Mises à jours précédentes](changelogs/mises-a-jours-precedentes/README.md)
+* [Mises à jour précédentes](changelogs/mises-a-jours-precedentes/README.md)
   * [Version 26.4.x (20/05/2026)](changelogs/mises-a-jours-precedentes/version-26.4.x-20-05-2026.md)
   * [Version 26.2.x (02/03/2026)](changelogs/mises-a-jours-precedentes/version-26.2.x-02-03-2026.md)
   * [Version 25.12.x (15/01/2026)](changelogs/mises-a-jours-precedentes/version-25.12.x-15-01-2026.md)

@@ -10,6 +10,8 @@ Un transfert ne remplace pas la préparation de l'environnement cible : vérifie
 
 ## Transférer un Workflow avec ses dépendances depuis l'interface
 
+Le bundle est une archive ZIP qui regroupe le Workflow et ses dépendances.
+
 ### Exporter le bundle
 
 1. Ouvrez la liste des Workflows.
@@ -26,9 +28,9 @@ La détection parcourt récursivement les étapes **Workflow** et analyse les r�
 
 1. Dans la liste des Workflows de l'environnement cible, cliquez sur **Importer un workflow**.
 2. Dans **Import**, choisissez **Workflow + dépendances (.zip)**.
-3. Sélectionnez l'archive et, si nécessaire, saisissez un autre nom pour le Workflow principal.
-4. Laissez **Mettre à jour les workflows et objets existants** décoché pour réutiliser les objets de même nom sans les modifier. Cochez cette option uniquement après avoir examiné les collisions décrites ci-dessous.
-5. Lancez l'import.
+3. Renseignez **Nom du workflow**. Sans mise à jour, choisissez un nom qui n'est pas déjà utilisé dans l'organisation cible.
+4. Avant de choisir le ZIP, décidez si vous souhaitez **Mettre à jour les workflows et objets existants**. Laissez l'option décochée pour réutiliser les dépendances de même nom sans les modifier. Si vous la cochez, certains objets partagés peuvent être modifiés dès l'import, sans attendre l'activation du Workflow. Consultez la section **Résolution des références et collisions** avant de continuer.
+5. Cliquez sur **Sélectionner le fichier (.zip)** et choisissez l'archive. La sélection du ZIP peut lancer l'import sans confirmation supplémentaire.
 6. Dans le rapport **Workflow importé avec ses dépendances**, contrôlez les sections **Créés**, **Mis à jour**, **Réutilisés (le même nom existe déjà)** et **Avertissements**.
 7. Ouvrez le Workflow importé, corrigez les références ou configurations signalées, puis activez sa version brouillon après vos tests.
 
@@ -46,7 +48,9 @@ Le Workflow principal est importé comme brouillon. Un sous-Workflow nouvellemen
 | Ressources | Les fichiers détectés dans les étapes Python et les fichiers ajoutés dans **Objets supplémentaires** sont inclus. |
 | Fournisseurs OCR et LLM | Ils sont référencés par leur nom afin d'être recherchés dans l'organisation cible. Leur configuration et leurs identifiants ne sont pas exportés. |
 
-Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible.
+Le bundle n'inclut pas les fichiers ou documents traités, les jobs, ni les secrets des fournisseurs. Avant de partager le ZIP, vérifiez que le code et les Ressources incluses ne contiennent pas de secrets. Il ne détecte pas automatiquement les connexions ou références construites à l'exécution. Vérifiez donc aussi les connexions de boîtes mail, URL externes, jetons et autres paramètres propres à l'environnement cible.
+
+Ni l'export JSON du Workflow ni le bundle ZIP n'exportent les variables d'organisation, ordinaires ou secrètes. Le code Python est transféré tel quel : les noms qu'il contient restent visibles et ne sont pas remappés. L'import ne crée ni ne remplace de variable, même avec la mise à jour des objets existants. Avant d'activer le Workflow, [configurez les variables d'environnement nécessaires dans l'organisation cible](../workflow/modules/code-personnalise.md#configurer-les-variables-denvironnement).
 
 ## Résolution des références et collisions
 
