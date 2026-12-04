@@ -30,7 +30,7 @@ Pour choisir les étapes à ajouter, consultez le [catalogue des modules Workflo
 
 ## 4. Tester et publier
 
-Une fois les transitions définies, utilisez **Test workflow** pour exécuter le brouillon sur un document de test, sans le publier. Les modules s'exécutent réellement : vérifiez leurs destinations avant de lancer le test. Quand le résultat est correct, cliquez sur **Publish version** pour publier et activer le Workflow. Consultez le [guide de test d'un Workflow](../workflow/creer-un-workflow.md#tester-un-workflow) pour en savoir plus.
+Une fois les transitions définies, utilisez **Test workflow** pour exécuter le brouillon sur un document de test, sans le publier. Les modules s'exécutent réellement : vérifiez leurs destinations avant de lancer le test. Quand le résultat est correct, cliquez sur **Publish version**, puis vérifiez que la version est active. Si elle reste publiée mais inactive, cliquez sur **Activate**. Consultez le [guide de test d'un Workflow](../workflow/creer-un-workflow.md#tester-un-workflow) pour en savoir plus.
 
 ## Pour aller plus loin
 

@@ -82,8 +82,10 @@ Les paramètres de notification sont facultatifs et se transmettent également d
 | `webhook_auth_type` | `bearer`, `header` ou `param` | `bearer` | `bearer` envoie `Bearer <jeton>` dans l'en-tête choisi ; `header` envoie le jeton brut dans cet en-tête ; `param` l'ajoute à la chaîne de requête. |
 | `webhook_auth_header` | Chaîne | `Authorization` | Nom de l'en-tête utilisé avec `bearer` ou `header`. Sans effet avec `param`. |
 | `webhook_auth_param` | Chaîne | `token` | Nom du paramètre de requête utilisé avec `param`. Sans effet avec `bearer` ou `header`. |
-| `webhook_extra_headers` | Chaîne contenant un objet JSON | `null` | En-têtes HTTP supplémentaires de la notification. Un JSON invalide est ignoré sans erreur de validation. |
-| `webhook_extra_params` | Chaîne contenant un objet JSON | `null` | Paramètres de requête supplémentaires de la notification. Un JSON invalide est ignoré sans erreur de validation. |
+| `webhook_extra_headers` | Chaîne contenant un objet JSON | `null` | En-têtes HTTP supplémentaires de la notification. |
+| `webhook_extra_params` | Chaîne contenant un objet JSON | `null` | Paramètres de requête supplémentaires de la notification. |
+
+Sérialisez un objet JSON pour chacun de ces deux paramètres. Une chaîne qui ne peut pas être décodée en JSON est ignorée. Un tableau JSON, par exemple `[]`, est décodable mais n'est pas un objet et n'est pas accepté. Pour les en-têtes HTTP, utilisez des valeurs textuelles.
 
 Les événements émis pour un job sont :
 
@@ -156,7 +158,7 @@ Pour authentifier la notification dans un en-tête plutôt que dans l'URL, utili
 
 Une réponse HTTP `200` confirme la création du job, pas la réussite du traitement. Relevez son `id` pour le retrouver dans l'onglet [Jobs](../../workflow/jobs.md) du Workflow et consultez `status` pour connaître son statut d'exécution. La réponse contient aussi les dates, le Workflow, l'étape courante, `parent_id`, `custom_metadata`, `is_test`, `state` et les données initiales dans `data`.
 
-Avec `start=true`, l'API crée le job, enregistre ses fichiers et appelle son démarrage avant de répondre. Les étapes s'exécutent de façon asynchrone. Les notifications `success` et `failure` permettent de suivre le résultat du traitement.
+Avec `start=true`, l'API crée le job, enregistre ses fichiers et tente de le démarrer avant de répondre. Les étapes s'exécutent de façon asynchrone. Si l'envoi de la notification `start` déclenche une exception avant la mise en file, le job passe en `failure` et les étapes ne démarrent pas. Avant de renvoyer une requête après une erreur, consultez les jobs : l'appel peut avoir créé un job. Les notifications `success` et `failure` permettent de suivre le résultat du traitement.
 
 <a id="envoyer-des-fichiers-a-un-job-existant"></a>
 

@@ -96,7 +96,7 @@ Chaque modification publie une nouvelle version du même Blueprint. Après `1.0.
 
 ## Supprimer un Blueprint
 
-Dans un dépôt accessible en écriture, utilisez **Supprimer** sur sa ligne, puis confirmez. La suppression est asynchrone et retire définitivement le Blueprint du registre pour tous les utilisateurs de ce dépôt. Elle ne supprime pas les objets déjà installés dans les organisations.
+Dans un dépôt accessible en écriture, utilisez **Supprimer** sur sa ligne, puis confirmez. La suppression s'effectue en arrière-plan. Elle retire le Blueprint et toutes ses versions du registre pour tous les utilisateurs de ce dépôt. Elle ne supprime pas les objets déjà installés dans les organisations.
 
 ## Blueprint ou transfert de Workflow ?
 

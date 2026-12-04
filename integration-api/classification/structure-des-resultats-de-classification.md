@@ -1,100 +1,47 @@
 # Structure des résultats de classification
 
-{% hint style="info" %}
-Les structures ci-dessous sont celles renvoyées par l'API de classification. Appelée depuis une étape de Workflow, la même structure est encapsulée sous la clé de sortie de l'étape — voir [Structure des résultats du Workflow](../workflow/structure-des-resultats-du-workflow.md).
-{% endhint %}
+Dans un Workflow, lisez `data.<clé de sortie>.result` dans la [notification de réussite](../workflow/structure-des-resultats-du-workflow.md). Les exemples ci-dessous sont des extraits de `result`, sans les informations de revue.
 
 ## Classification simple
 
-`prediction.label` contient la catégorie retenue par le classifieur ; `prediction.probabilities` contient les scores par catégorie. Pour un modèle entraîné avec un seuil configuré, le classifieur peut renvoyer `Unknown` si le seuil n'est pas atteint. Utilisez `label` pour connaître le résultat plutôt que de le recalculer à partir des scores.
-
-La structure annotée ci-dessous est illustrative ; ce n'est pas un document JSON à copier.
-
-```text
+```json
 {
-    "correction_external_link": null // URL public vers la revue de classification si activée
-    "token": null,
-    "status": "finished",
-    "prediction": {
-        "filename": "....",
-        "model": "...", // Le nom du modèle utilisé
-        "discarded": false, // Utile pour la review de classification
-        "discard_reason": null, // Utile pour la review de classification
-        "probabilities": { // Les probabilités pour chaque catégorie
-            "Label1": 0.08173,
-            "Label2": 0.01386,
-            "Label3": 0.90441
-        },
-        "pages": [...], // Ne pas utiliser
-        "label": "Label3" // La catégorie prédite par le modèle
-    },
-    "document": {
-        "id": int, // Identifiant de la classification
-        "type_": "doc",
-        "org_id": int, // Identifiant de l'organisation
-        "agent_id": int // Identifiant de l'agent de classification
-    },
-    "review_details": { // Utile pour la revue de classification
-        "verified_by_id": null,
-        "verified_by": "unknown",
-        "verified_at": null,
-        "opened_at": null,
-        "manual_corrections": 0,
-        "reviewer_comment": null
-    }
+  "document": {"id": 71, "type_": "doc", "agent_id": 9},
+  "prediction": {
+    "filename": "facture-42.pdf",
+    "label": "Facture",
+    "probabilities": {"Facture": 0.96, "Avoir": 0.04}
+  }
 }
 ```
+
+Lisez `prediction.label` pour déterminer la catégorie retenue, plutôt que de la recalculer à partir des scores. Pour un modèle entraîné avec un seuil configuré, le classifieur peut renvoyer `Unknown` si le seuil n'est pas atteint. Les scores du modèle peuvent néanmoins être présents.
 
 ## Déliassage (Classification page à page)
 
-Structure annotée (non exécutable) :
+Lisez `prediction.pages` pour associer chaque prédiction à son numéro de page. Vérifiez `discarded` avant d'utiliser la catégorie d'une page.
 
-```text
+```json
 {
-    "correction_external_link": null // URL public vers la revue de classification si activée
-    "token": null,
-    "status": "finished",
-    "prediction": {
-        "filename": "....",
-        "model": "...", // Le nom du modèle utilisé
-        "discarded": false, // Utile pour la review de classification
-        "discard_reason": null, // Utile pour la review de classification
-        "probabilities": {}, // Ne pas utiliser
-        "pages": [
-        {
-            "page_number": 1,
-            "discarded": false, // Utile pour la review de classification
-            "discard_reason": null, // Utile pour la review de classification
-            "label": "Label3", // La catégorie de la page prédite par le modèle de classification
-            "probabilities": { // Les probabilités pour chaque catégorie
-                "Label1": 0.08173,
-                "Label2": 0.01386,
-                "Label3": 0.90145,
-            }
-        },
-        {
-             "page_number": 2,
-             ....
-        }
-        ],
-        "labels": ["Label3", "Label1", "Label2"] // Les catégories de chaque page prédites par le modèle
-    },
-    "document": {
-        "id": int, // Identifiant de la classification
-        "type_": "doc",
-        "org_id": int, // Identifiant de l'organisation
-        "agent_id": int // Identifiant de l'agent de classification
-    },
-    "review_details": { // Utile pour la revue de classification
-        "verified_by_id": null,
-        "verified_by": "unknown",
-        "verified_at": null,
-        "opened_at": null,
-        "manual_corrections": 0,
-        "reviewer_comment": null
-    }
+  "document": {"id": 72, "type_": "doc", "agent_id": 9},
+  "prediction": {
+    "filename": "courrier-42.pdf",
+    "pages": [
+      {
+        "page_number": 1,
+        "discarded": false,
+        "discard_reason": null,
+        "label": "Facture",
+        "probabilities": {"Facture": 0.96, "Avoir": 0.04}
+      },
+      {
+        "page_number": 2,
+        "discarded": false,
+        "discard_reason": null,
+        "label": "Avoir",
+        "probabilities": {"Facture": 0.05, "Avoir": 0.95}
+      }
+    ]
+  }
 }
 ```
-
-
-

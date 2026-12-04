@@ -48,7 +48,7 @@ Une fois que l'architecture d'un Workflow est valide, on peut le tester et le pu
 
 ### Publier un Workflow
 
-Une fois le brouillon valide et testé, cliquez sur **Publish version** pour le publier et l'activer. Les nouveaux jobs déclenchés sur la version active utilisent alors cette version. Si la version est publiée mais pas encore active, utilisez **Activate**.
+Une fois le brouillon valide et testé, cliquez sur **Publish version**. L'éditeur publie la version, puis tente de l'activer. Vérifiez qu'elle est active : si la publication a réussi sans activation, cliquez sur **Activate**. Les nouveaux jobs déclenchés sur le Workflow actif utilisent cette version seulement après son activation.
 
 <figure><img src="../.gitbook/assets/image (4).png" alt=""><figcaption></figcaption></figure>
 

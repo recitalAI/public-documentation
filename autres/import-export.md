@@ -112,9 +112,11 @@ Les valeurs acceptées dans `extra[].type` sont `extraction_agent`, `classificat
 
 ## Contrats API des transferts indépendants
 
-Tous les imports ci-dessous renvoient un résultat avec `id`, `name`, `created`, `updated` et `warnings`, sauf indication contraire.
+Les imports ci-dessous renvoient `id`, `name`, `created`, `updated` et `warnings`. Classify et Revue renvoient `200` ; l'import d'un Agent d'extraction renvoie `202` avant la fin du traitement.
 
 ### API de transfert d'un Agent d'extraction
+
+Pour importer, utilisez un jeton autorisé à administrer les Agents d'extraction. Indiquez `extraction_agent_id` ou `existing_name` (nom de l'Agent actif) pour mettre à jour un Agent. Pour en créer un, indiquez `document_type_name` ou omettez les trois sélecteurs pour reprendre le nom de l'archive. Un nom déjà pris en création renvoie `409` ; plusieurs sélecteurs renvoient `422`. Attendez la fin de l'import avant d'utiliser l'Agent : la réponse `202` ne confirme pas qu'il est prêt.
 
 | Méthode et route | Contrat |
 | --- | --- |
@@ -132,6 +134,8 @@ Tous les imports ci-dessous renvoient un résultat avec `id`, `name`, `created`,
 | `POST /classify/api/v1/classification-models/import-transfer/` | Multipart : `zipfile` obligatoire, `name` facultatif, `update=false` par défaut. Un modèle existant n'est jamais écrasé ; avec `update=true`, des poids différents entraînent la création d'un nouveau modèle. |
 
 ### API de transfert d'une file de revue
+
+Utilisez un jeton autorisé à administrer l'organisation pour ces deux opérations. Sans mise à jour, une file de même nom est réutilisée sans modification.
 
 | Méthode et route | Contrat |
 | --- | --- |
