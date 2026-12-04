@@ -15,7 +15,7 @@ Choisissez le dépôt selon votre objectif :
 - **Installer une configuration** : un dépôt en lecture seule permet de consulter, de synchroniser et d'installer les Blueprints.
 - **Partager vos propres configurations** : utilisez un dépôt dont les identifiants autorisent l'écriture pour publier, modifier ou supprimer des Blueprints.
 
-La Suite détecte si les identifiants du dépôt autorisent l'écriture. S'ils ne l'autorisent pas, le dépôt affiche **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
+La plateforme détecte si les identifiants du dépôt autorisent l'écriture. S'ils ne l'autorisent pas, le dépôt affiche **Lecture seule** et ne propose pas les actions de publication, de modification ou de suppression. Les dépôts en lecture seule fournis avec l'environnement ne permettent pas non plus de modifier leurs paramètres de connexion.
 
 Selon la configuration de l'environnement, reciTAL fournit un dépôt par défaut en lecture seule. Ce dépôt permet à reciTAL de partager des configurations prêtes à l'emploi, dites « sur étagère », par exemple des modèles, des Agents et des Workflows. Son contenu peut varier selon l'environnement : consultez le dépôt dans l'onglet **Dépôts**, puis ouvrez un Blueprint pour vérifier les objets qu'il contient. Vous pouvez synchroniser ce dépôt et installer ses Blueprints, mais pas y publier, modifier ou supprimer un Blueprint.
 
@@ -41,7 +41,7 @@ Les fournisseurs OCR et LLM ne sont pas exportés avec leurs identifiants ou leu
 Dans le menu latéral, ouvrez **Blueprints**, puis l'onglet **Dépôts**.
 
 1. Cliquez sur **Créer un dépôt de blueprints**.
-2. Saisissez un **Nom** pour identifier le dépôt dans la Suite.
+2. Saisissez un **Nom** pour identifier le dépôt dans la plateforme.
 3. Dans **Connexion**, renseignez l'**Hôte**, le **Port** si nécessaire et le **Chemin** du registre OCI.
 4. Dans **Identifiants**, renseignez le **Nom d'utilisateur** et le **Mot de passe** du registre.
 5. Cliquez sur **Créer**.
