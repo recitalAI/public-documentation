@@ -1,6 +1,6 @@
 # Review
 
-L'écran **Review** est l'espace de **correction humaine** de la Suite reciTAL. Il regroupe tous les documents et emails dont l'extraction ou la classification automatique nécessite une vérification avant validation finale, organisés par Agent.
+L'écran **Review** est l'espace de **correction humaine** de la plateforme reciTAL. Il regroupe tous les documents et emails dont l'extraction ou la classification automatique nécessite une vérification avant validation finale, organisés par Agent.
 
 Un document arrive en Review lorsque la **review est activée** sur l'Agent : d'après l'option *Active review*, la correction humaine s'applique aux extractions situées sous le seuil d'automatisation. Tant qu'ils ne sont pas corrigés et validés, ces documents restent dans la file de l'Agent.
 

@@ -1,6 +1,6 @@
 # Table of contents
 
-* [📖 Suite reciTAL - Documentation](README.md)
+* [📖 Plateforme reciTAL - Documentation](README.md)
 
 ## 🚀 Démarrage rapide
 
