@@ -48,17 +48,19 @@ Une fois que l'architecture d'un Workflow est valide, on peut le tester et le pu
 
 ### Publier un Workflow
 
-Publier un Workflow permet de le tester, et de l'utiliser en production. Pour ce faire, cliquez sur le bouton **Publish version**.
+Une fois le brouillon valide et testé, cliquez sur **Publish version**. L'éditeur publie la version, puis tente de l'activer. Vérifiez qu'elle est active : si la publication a réussi sans activation, cliquez sur **Activate**. Les nouveaux jobs déclenchés sur le Workflow actif utilisent cette version seulement après son activation.
 
 <figure><img src="../.gitbook/assets/image (4).png" alt=""><figcaption></figcaption></figure>
 
-Une fois qu'un Workflow est publié, on peut toujours retourner en mode Draft. Tant que le nouveau Draft ne sera pas publié, il n'aura aucun impact sur la production.
+Une version publiée n'est plus modifiable. Depuis la version active, cliquez sur **New draft** pour préparer une modification, ou sur **Edit draft** pour reprendre un brouillon existant. La version active reste celle utilisée en production jusqu'à l'activation d'une autre version.
 
 ### Tester un Workflow
 
-Une fois que votre Workflow est publié, vous pouvez le tester.
+Cliquez sur **Test workflow**, puis lancez le test avec des données représentatives. Le job de test exécute la version ouverte dans l'éditeur, même s'il s'agit d'un brouillon et qu'une autre version est active. Vous n'avez pas besoin de publier le brouillon pour le tester.
 
-<figure><img src="../.gitbook/assets/image (125).png" alt=""><figcaption></figcaption></figure>
+{% hint style="warning" %}
+Un test ne change pas la version active, mais il exécute les modules configurés. Par exemple, une étape **Code personnalisé** peut modifier une Ressource partagée. Avant de lancer le test, vérifiez les destinations et les effets des étapes.
+{% endhint %}
 
 <figure><img src="../.gitbook/assets/image (125).png" alt=""><figcaption></figcaption></figure>
 
