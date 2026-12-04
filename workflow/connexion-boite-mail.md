@@ -10,7 +10,7 @@ Le Workflow ciblé doit contenir un module **Ingest Email** pour récupérer le 
 
 | Champ | Description |
 |---|---|
-| **Nom** | Le nom du connecteur vers la boîte mail. |
+| **Nom** | Le nom du connecteur de la boîte mail. |
 | **Configuration IMAP – Email** | L'adresse e-mail à configurer (par exemple l'adresse Gmail complète). |
 | **Configuration IMAP – Hôte** | Pour Gmail, `imap.gmail.com`. |
 | **Configuration IMAP – Port** | Pour IMAP avec SSL, `993`. |

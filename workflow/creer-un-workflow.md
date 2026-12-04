@@ -24,7 +24,7 @@ Pour ajouter des actions entre le début et la fin d'un Workflow, cliquez sur le
 
 <figure><img src="../.gitbook/assets/image (11).png" alt=""><figcaption></figcaption></figure>
 
-Nous avons une page dédiée à la liste de tous les modules disponibles : [Les modules Workflow](les-modules-workflow.md).
+Consultez la [liste des modules Workflow](les-modules-workflow.md).
 
 ## Ajouter des transitions
 

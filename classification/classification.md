@@ -20,4 +20,4 @@ Dans le cas d’un document, le classifieur analyse le texte du document (océri
 
 ## Le déliassage de documents
 
-Dans certains cas, les documents sont reçus sous forme de liasses. C'est à dire que plusieurs sous-documents compose le fichier à analyser. Il est possible de se servir de la classification de document (page par page) afin de séparer la liasse aux bons endroits.
+Dans certains cas, les documents sont reçus sous forme de liasses. C'est-à-dire que plusieurs sous-documents composent le fichier à analyser. Il est possible de se servir de la classification de document (page par page) afin de séparer la liasse aux bons endroits.

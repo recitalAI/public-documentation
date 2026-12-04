@@ -4,7 +4,7 @@ description: Classer des documents dans un Workflow avec un Agent de classificat
 
 # Module Workflow : Classification
 
-**Dépendance produit : Classify.** Le module **Classification** utilise un Agent de classification de documents configuré dans l'organisation. Les cartes portant le nom d'un Agent sont des raccourcis vers ce même module.
+Le module **Classification** utilise un Agent de classification de documents configuré dans l'organisation. Les cartes portant le nom d'un Agent sont des raccourcis vers ce même module.
 
 ## Entrée
 

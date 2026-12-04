@@ -16,7 +16,7 @@ Trois boutons en haut à droite de l'écran :
 
 ## Parcourir et retrouver ses ressources
 
-La liste affiche, pour chaque entrée, les colonnes **Name**, **Size**, **Created on** et **Updated on**. Le fil d'Ariane en haut de page indique le dossier courant ; cliquer sur un dossier permet d'y descendre.
+La liste affiche, pour chaque entrée, les colonnes **Name**, **Size**, **Created on** et **Updated on**. Le fil d’Ariane en haut de page indique le dossier courant ; cliquez sur un dossier pour l’ouvrir.
 
 Le champ **Filter by name** filtre la liste sur le nom.
 

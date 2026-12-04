@@ -16,7 +16,7 @@ Un champ unique, comme son nom l'indique, ne sera extrait qu'une seule fois dans
 
 <figure><img src="../../.gitbook/assets/image (32).png" alt="Création d&#x27;un champ unique"><figcaption></figcaption></figure>
 
-Ajoutez un Datapoint, donnez un nom à votre nouveau champs, puis enregistrez.
+Ajoutez un Datapoint, donnez un nom à votre nouveau champ, puis enregistrez.
 
 ### Configuration
 
@@ -121,7 +121,7 @@ Dans la configuration d'un datapoint (créé via **Add → Single data point**),
 
 <figure><img src="../../.gitbook/assets/demarrage_datapoint_methods.png" alt="Choix de la méthode d&#x27;extraction"><figcaption><p>Les 4 méthodes : Model, Rules, Group, Generative.</p></figcaption></figure>
 
-<figure><img src="../../.gitbook/assets/demarrage_datapoint_generative_selected.png" alt="Méthode générative sélectionnée"><figcaption><p>Méthode Generative active. Un avertissement rappelle que les données sont partagées avec le provider LLM.</p></figcaption></figure>
+<figure><img src="../../.gitbook/assets/demarrage_datapoint_generative_selected.png" alt="Méthode générative sélectionnée"><figcaption><p>Méthode Generative active. Un avertissement rappelle que les données sont partagées avec le fournisseur LLM.</p></figcaption></figure>
 
 ### Cas d'usage
 
@@ -130,7 +130,7 @@ Dans la configuration d'un datapoint (créé via **Add → Single data point**),
 * **Champs rares** : valeurs présentes dans peu de documents, où un modèle entraîné manquerait de données
 
 {% hint style="info" %}
-Un datapoint génératif transmet le contenu du document au provider LLM configuré dans l'organisation.
+Un datapoint génératif transmet le contenu du document au fournisseur LLM configuré dans l'organisation.
 {% endhint %}
 
 ### Cross-refs

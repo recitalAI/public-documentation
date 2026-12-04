@@ -16,7 +16,7 @@ Les règles de gestion permettent de valider ou d'invalider automatiquement des 
 
 #### Choix
 
-**Calculer les valeurs N/A comme 0 et remplacer si Vrai :** Si une valeur dans la règle de gestion n'est pas extraite, on vérifie si la règle de gestion est respecté en remplaçant cette valeur par 0.
+**Calculer les valeurs N/A comme 0 et remplacer si Vrai :** Si une valeur dans la règle de gestion n'est pas extraite, on vérifie si la règle de gestion est respectée en remplaçant cette valeur par 0.
 
 {% hint style="warning" %}
 Les règles de gestion ne concernent que les champs numériques (Nombre entier ou décimal). Tous les champs n'ayant pas le type "Nombre" ne pourront pas être utilisés dans les règles de gestion.

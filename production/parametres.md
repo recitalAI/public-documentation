@@ -31,7 +31,7 @@ Cette section définit la configuration OCR par défaut de l'organisation utilis
 - **Rotation automatique des pages** : redresse les pages tournées de 90°, 180° ou 270° ; cette option requiert **Forcer l'OCR** et un fournisseur Google ou Azure ;
 - **Redresser les documents inclinés** : corrige l'inclinaison légère des pages numérisées ; cette option requiert **Forcer l'OCR** ;
 - **Détecter les cases à cocher** : détecte les cases à cocher pour l'annotation ;
-- **Utiliser le modèle le plus récent** : utilise la version la plus récente du modèle OCR sélectionné. En production 26.6.21, ce paramètre est activé (`use_latest=true`).
+- **Utiliser le modèle le plus récent** : si ce réglage apparaît, il permet de demander la version la plus récente du modèle OCR sélectionné.
 
 ### Exporter l'organisation
 
@@ -88,8 +88,6 @@ Ces paramètres concernent le comportement des routes Classify suivantes :
 - `/emails/attachments/predict/{model}/` ;
 - `/emails/predict/{model}/`.
 
-La configuration OCR de production comprend également **Utiliser le modèle le plus récent**, activé dans la version 26.6.21 (`use_latest=true`).
-
 ### Paramètres de connexion
 
 Cette section configure les méthodes de connexion de l'organisation :
@@ -131,7 +129,7 @@ Le tableau des fournisseurs OCR utilise les colonnes :
 - **Point d’accès** ;
 - **QPS max** : nombre maximal de requêtes par seconde (QPS, « queries per second ») configuré pour ce fournisseur.
 
-La production 26.6.21 prend en charge les types de fournisseurs suivants :
+Les types de fournisseurs pris en charge sont :
 
 - **Azure OCR** — `AZURE` ;
 - **Google Vision** — `GOOGLE` ;

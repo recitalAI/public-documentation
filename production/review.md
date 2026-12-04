@@ -8,7 +8,7 @@ Ce guide décrit l'écran de correction tel qu'utilisé par les correcteurs, pui
 
 ## Accès et organisation
 
-Dans la barre de navigation, cliquer sur **Review**. L'écran est segmenté en trois onglets correspondant aux trois types de tâches :
+Dans la barre de navigation, cliquez sur **Review**. L'écran est segmenté en trois onglets correspondant aux trois types de tâches :
 
 - **Extraction** — documents passés par un Agent d'extraction avec des champs à vérifier
 - **Classification** — documents dont la classe prédite est en revue
@@ -18,13 +18,13 @@ Le badge de chaque onglet indique le nombre d'Agents ayant des documents en atte
 
 <figure><img src="../.gitbook/assets/production_review_queue.png" alt="Liste des Agents d'extraction avec le nombre de documents à corriger"><figcaption>Onglet <em>Extraction</em> de Review. Chaque ligne correspond à un Agent et au nombre de documents en attente.</figcaption></figure>
 
-Cliquer sur le nom d'un Agent ouvre la liste de ses documents à corriger : **nom du document**, **Workflow** d'origine, **taille**, **date d'ajout** et **date de traitement**. Les cases à cocher permettent une sélection multiple pour les actions groupées, et le champ **Filter by name** filtre la liste.
+Cliquez sur le nom d'un Agent pour ouvrir la liste de ses documents à corriger : **nom du document**, **Workflow** d'origine, **taille**, **date d'ajout** et **date de traitement**. Les cases à cocher permettent une sélection multiple pour les actions groupées, et le champ **Filter by name** filtre la liste.
 
 <figure><img src="../.gitbook/assets/production_review_agent_docs.png" alt="Liste des documents à corriger pour un Agent"><figcaption>Documents en attente de correction pour l'Agent sélectionné.</figcaption></figure>
 
 ## L'écran de correction
 
-Cliquer sur le nom d'un document ouvre l'écran de correction. Il est divisé en deux zones : à **gauche**, les champs extraits à vérifier ; à **droite**, le document affiché page par page avec les zones détectées.
+Cliquez sur le nom d'un document pour ouvrir l'écran de correction. Il est divisé en deux zones : à **gauche**, les champs extraits à vérifier ; à **droite**, le document affiché page par page avec les zones détectées.
 
 <figure><img src="../.gitbook/assets/production_review_correction.png" alt="Écran de correction : champs à gauche, document à droite"><figcaption>Écran de correction d'un document. Les boutons d'action sont regroupés en haut de la colonne de gauche.</figcaption></figure>
 

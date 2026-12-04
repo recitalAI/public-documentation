@@ -215,7 +215,11 @@ Le dossier local `resources/` est une copie préparée pour l'exécution en cour
 | Créer | `POST /auth/api/v1/resources/files/` avec le paramètre facultatif `folder` | Multipart dont le champ fichier est `file_in`. La création échoue si le chemin existe déjà. |
 | Remplacer | `PUT /auth/api/v1/resources/files/` avec le paramètre `path` | Nouveau contenu binaire (`application/octet-stream`). Le remplacement échoue si le chemin n'existe pas. |
 
-Cet exemple lit `config/compteurs.json`, incrémente le compteur `executions`, puis remplace la Ressource en encodant explicitement le JSON en UTF-8 :
+Dans une organisation de test, créez une Ressource dédiée `config/compteurs.json` avec l'objet JSON `{"executions": 0}`. Réglez **Expression d'entrée** sur `None` et désactivez l'itération.
+
+Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation. Limitez l'opération aux Workflows autorisés et évitez les exécutions simultanées : le `PUT` remplace le fichier partagé et peut écraser les modifications d'une autre exécution.
+
+Cet exemple incrémente le compteur `executions` et enregistre le JSON en UTF-8 :
 
 ```python
 import json
@@ -234,7 +238,9 @@ def execute_action(job, input):
         )
         response.raise_for_status()
         compteurs = json.loads(response.content.decode("utf-8"))
-        compteurs["executions"] = int(compteurs.get("executions", 0)) + 1
+        if not isinstance(compteurs, dict) or type(compteurs.get("executions")) is not int:
+            raise ValueError("La Ressource doit contenir un compteur 'executions' entier.")
+        compteurs["executions"] += 1
 
         texte = json.dumps(compteurs, ensure_ascii=False, indent=2) + "\n"
         contenu = texte.encode("utf-8")
@@ -249,11 +255,11 @@ def execute_action(job, input):
     return StepActionType.done, {"compteur_executions": compteurs["executions"]}
 ```
 
-Définissez **Expression d'entrée** sur `None` et désactivez l'itération. Créez d'abord la Ressource `config/compteurs.json` avec un objet JSON tel que `{"executions": 0}`. Le client d'exécution dispose des permissions de gestion des Ressources de l'organisation : ce code remplace un fichier partagé et persistant, pas seulement une copie locale. Limitez cette opération aux Workflows autorisés et évitez des exécutions simultanées qui pourraient lire la même valeur puis écraser leurs modifications respectives. La copie déjà présente dans `resources/` pendant l'exécution courante n'est pas actualisée après le `PUT` ; les exécutions suivantes reçoivent la version persistée.
+Pour vérifier le résultat du test, ouvrez `config/compteurs.json` dans **Ressources** et contrôlez la valeur de `executions`. La copie locale dans `resources/` n'est pas actualisée par le `PUT`.
 
 ### Joindre au job un fichier généré par le code
 
-Pour joindre un fichier texte au job courant, faites un `POST` multipart vers l'API des fichiers du job avec son identifiant `job.id` :
+Pour joindre un rapport texte au job courant, réglez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Le code envoie le rapport avec un `POST` multipart vers l'API des fichiers du job, identifié par `job.id` :
 
 ```python
 from librecital import Client
@@ -273,7 +279,7 @@ def execute_action(job, input):
     }
 ```
 
-Définissez **Expression d'entrée** sur `data['total']` et désactivez l'itération. Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, utilisez une liste de couples :
+Dans `files`, la clé `rapports` est la collection de destination ; le tuple contient le nom, le contenu binaire et le type MIME. La réponse est une liste de fichiers associés au job, avec notamment leur `id`, leur `collection` et leur `name`. Pour envoyer plusieurs fichiers dans la même collection, passez une liste de couples comme argument `files` de `client.post()` :
 
 ```python
 files=[
@@ -282,7 +288,9 @@ files=[
 ]
 ```
 
-Après le succès du `POST`, une étape suivante peut sélectionner `files['rapports']`. Dans un autre module **Code personnalisé**, les fichiers sont disponibles sous `files/rapports/` ; par exemple, l'expression `[f.name for f in files['rapports']]`, avec l'itération activée, transmet chaque nom à ce code :
+#### Relire le rapport dans une étape suivante
+
+Pour tester la lecture dans une autre étape **Code personnalisé**, réglez **Expression d'entrée** sur `[f.name for f in files['rapports']]` et activez **Itérer sur l'entrée**. Le code ci-dessous lit le fichier correspondant au nom qu'il reçoit :
 
 ```python
 from pathlib import Path
@@ -329,9 +337,9 @@ Pour les besoins courants, utilisez `requests` pour appeler des API HTTP externe
 
 Le module **Code personnalisé** utilise **Python 3.11** en production. La [bibliothèque standard Python 3.11](https://docs.python.org/3.11/library/index.html) est disponible, notamment `json`, `csv`, `re`, `datetime` et `pathlib`. Pour analyser un message électronique au format binaire, vous pouvez par exemple utiliser `from email.parser import BytesParser`, sans bibliothèque tierce.
 
-### Référence des bibliothèques tierces — v26.8.36
+### Bibliothèques tierces {#reference-des-bibliotheques-tierces-v26.8.36}
 
-Cette référence concerne le module **Code personnalisé** en production avec reciTAL **v26.8.36**. Le tableau indique les versions issues des dépendances verrouillées de cette version de production. Elles peuvent changer lors des mises à jour, notamment de sécurité : ne les considérez pas comme des garanties permanentes ni comme une référence pour un autre environnement. Pour diagnostiquer un écart, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital).
+Le tableau indique les versions exactes des bibliothèques tierces retenues pour **Code personnalisé** dans reciTAL **v26.8.36**. Ces versions proviennent des dépendances verrouillées de cette release ; elles ne sont pas garanties pour d’autres releases. En cas de problème de compatibilité, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital) pour adapter votre code, y compris les exemples générés par IA, aux bibliothèques de votre environnement.
 
 | Paquet — documentation officielle | Import Python | Version de référence | Usage courant |
 | --- | --- | --- | --- |
@@ -354,13 +362,13 @@ Cette référence concerne le module **Code personnalisé** en production avec r
 | [scipy](https://docs.scipy.org/doc/scipy-1.9.3/) | `scipy` | `1.9.3` | Effectuer des calculs scientifiques et statistiques. |
 | [xlrd](https://xlrd.readthedocs.io/en/latest/) | `xlrd` | `2.0.1` | Lire les anciens classeurs Excel `.xls`, pas les `.xlsx`. |
 
-Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples à la version de référence, sans supposer que les API plus récentes sont disponibles.
+Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples aux versions installées, sans supposer que les API plus récentes sont disponibles.
 
-Cette sélection ne rend pas toutes les dépendances installées ni toutes leurs interfaces officiellement prises en charge. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
+Cette sélection n'est pas exhaustive. La présence d'un paquet ne garantit pas la prise en charge de toutes ses interfaces. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
 
-### Identifier les versions sur une ancienne version de reciTAL
+### Vérifier les versions des bibliothèques Python {#identifier-les-versions-sur-une-ancienne-version-de-recital}
 
-Le tableau ci-dessus est la référence officielle pour la version reciTAL indiquée dans cette documentation. Si votre environnement utilise une version antérieure, les bibliothèques disponibles et leurs versions peuvent différer. Vous pouvez alors utiliser ce **diagnostic facultatif** pour relever la version de Python et celle de quelques paquets. Exécutez-le dans un **job de test** du module **Code personnalisé** de votre environnement, avec **Expression d'entrée** à `None` et sans **Itérer sur l'entrée** :
+Pour diagnostiquer un problème de compatibilité, relevez la version de Python et celle des bibliothèques utilisées. Dans un **job de test** du module **Code personnalisé**, réglez **Expression d'entrée** sur `None` et désactivez **Itérer sur l'entrée**, puis exécutez ce code :
 
 ```python
 import sys
@@ -377,7 +385,7 @@ def execute_action(job, input):
     return StepActionType.done, {}
 ```
 
-Les résultats apparaissent dans l'**historique du job** : chaque paquet est indiqué avec sa version, ou comme `non installé` s'il est absent. Ce code ne renvoie aucune nouvelle donnée métier. Vous pouvez transmettre ce relevé à votre assistant de génération de code pour adapter ses exemples à votre ancienne version de reciTAL.
+Les résultats apparaissent dans l'**historique du job** : chaque paquet est indiqué avec sa version, ou comme `non installé` s'il est absent. Ce code ne renvoie aucune nouvelle donnée métier. Utilisez ce relevé pour choisir des exemples compatibles avec votre environnement.
 
 La présence d'un paquet ne garantit pas que toutes ses interfaces sont officiellement prises en charge ; les [limites de `librecital.Client`](#utiliser-les-api-recital-avec-librecital) restent applicables. Ne supposez pas pouvoir installer un paquet supplémentaire ou mettre à niveau les bibliothèques du module : [contactez l'équipe reciTAL](../../contact/nous-contacter.md) pour vérifier la disponibilité et la prise en charge de votre besoin.
 
