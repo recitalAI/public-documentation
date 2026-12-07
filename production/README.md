@@ -1,6 +1,6 @@
 # Production
 
-La section **Production** regroupe les outils de suivi et de pilotage des agents et workflows une fois en exploitation. Elle est accessible via les entrées **Review**, **Activity**, **Performance** et **Settings** dans la sidebar de la Suite reciTAL.
+La section **Production** regroupe les outils de suivi et de pilotage des agents et workflows une fois en exploitation. Elle est accessible via les entrées **Review**, **Activity**, **Performance** et **Settings** dans la sidebar de la plateforme reciTAL.
 
 ## Pages de la section
 

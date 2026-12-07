@@ -19,7 +19,7 @@ layout:
     visible: true
 ---
 
-# 📖 Suite reciTAL - Documentation
+# 📖 Plateforme reciTAL - Documentation
 
 ## À propos de reciTAL
 

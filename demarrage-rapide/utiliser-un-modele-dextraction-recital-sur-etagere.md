@@ -21,7 +21,7 @@ layout:
 
 # Utiliser un modèle d'extraction reciTAL sur étagère
 
-Dans la Suite reciTAL, des **modèles d'extraction sur étagère** (pré-entraînés) sont disponibles pour extraire des données sans entraînement préalable.
+Dans la plateforme reciTAL, des **modèles d'extraction sur étagère** (pré-entraînés) sont disponibles pour extraire des données sans entraînement préalable.
 
 Concrètement, un modèle sur étagère s'attache à un agent à l'étape **Extraction models** de la création de l'agent (le modèle y apparaît avec sa précision indicative).
 
