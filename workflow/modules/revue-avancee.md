@@ -45,7 +45,7 @@ Vous n'avez pas à convertir manuellement la sortie d'Extraction dans ce parcour
 
 ## Préparer des résultats personnalisés {#preparer-des-resultats-personnalises-2612x}
 
-**Résultats personnalisés** accepte une expression qui renvoie un objet. Cet objet est fusionné avec le **Résultat d'extraction** ; ses propriétés sont prioritaires. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
+**Résultats personnalisés** accepte une expression qui renvoie un objet. La fusion avec le **Résultat d'extraction** se fait au premier niveau : si les deux objets contiennent la même propriété, la valeur personnalisée la remplace en entier. Les objets imbriqués et les listes ne sont pas fusionnés. Vous pouvez le construire dans une étape [Code personnalisé](code-personnalise.md#preparer-une-revue-avancee-depuis-le-code-personnalise).
 
 Par exemple, si Code personnalisé renvoie une clé `review_personnalisee`, configurez :
 
@@ -112,7 +112,7 @@ def execute_action(job, input):
 
 Le résultat Extraction fournit la référence et le nom du document. L'objet personnalisé ajoute `external_id` et sa propriété `values` remplace la conversion automatique. Les autres champs du layout restent présents, mais leurs valeurs extraites ne sont pas conservées : ajoutez-les à `values` si nécessaire.
 
-`require_review: True` affiche la consigne tant que la valeur n'a pas été modifiée. Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
+Si vous devez seulement transmettre Extraction sans personnalisation, supprimez l'étape Code personnalisé et laissez **Résultats personnalisés** vide.
 
 Testez le Workflow, puis ouvrez le document dans la file. Vérifiez la référence du document, l'identifiant externe de la forme `workflow-job-<id>`, la date et la consigne de vérification.
 
@@ -127,11 +127,11 @@ Vous pouvez aussi fournir les propriétés suivantes dans les résultats personn
 | Propriété | Utilisation |
 | --- | --- |
 | `polyvore_reference` | Référence d'un document déjà stocké et accessible dans l'organisation. N'utilisez pas un chemin local ni une URL de téléchargement. |
-| `filename` | Nom facultatif affiché pour le document. Sans nom, Extract Review utilise `document_<référence>`. |
+| `filename` | Nom facultatif affiché pour le document. Sans nom personnalisé, le module reprend le nom du résultat d'extraction ; si aucun nom n'est transmis à la revue, celle-ci utilise le nom du fichier stocké. |
 | `external_id` | Identifiant métier facultatif du document dans Extract Review. |
 | `due_date` | Échéance facultative au format ISO 8601, par exemple `2026-11-10T16:00:00+00:00`. |
 
-Sans entrée Extraction, **Résultats personnalisés** doit au minimum fournir une référence exploitable, directement avec `polyvore_reference` ou au moyen de l'expression dédiée décrite dans [Paramètres](#parametres).
+Sans étape **Extraction**, définissez **Résultat d'extraction** sur `None` et faites renvoyer un objet à **Résultats personnalisés**. Cet objet peut fournir `polyvore_reference`. Si vous fournissez la référence uniquement avec l'expression dédiée décrite dans [Paramètres](#parametres), renvoyez au minimum `{}` dans **Résultats personnalisés**.
 
 ### Valeurs simples et groupes
 
@@ -180,6 +180,8 @@ Les propriétés facultatives sont :
 
 #### Groupes et indices
 
+Lorsque le module convertit les groupes issus d'Extraction, il numérote les occurrences à partir de `0` dans chaque groupe. L'ordre est celui de la première zone localisée de chaque occurrence : page, puis haut, puis gauche. Les occurrences sans zone localisée viennent en dernier.
+
 Pour une occurrence de groupe, fournissez un élément parent dont `value` contient les champs enfants. Utilisez le nom du groupe sur le parent, un parent par occurrence et un `index` distinct. L'indice du parent est appliqué à tous ses enfants :
 
 ```json
@@ -223,7 +225,7 @@ Adaptez les noms et les types au layout de la file. Un champ simple inconnu n'es
 
 ### Couleurs et vérification manuelle
 
-`require_review: true` place la valeur en attente de vérification et affiche `review_message` dans l'infobulle. Après modification de la valeur par un opérateur, la vérification passe à l'état traité ; la consigne reste consultable dans l'infobulle.
+Avec `require_review: true`, la vérification reste en attente tant que la valeur est identique à sa valeur initiale. Lorsque la valeur diffère, la vérification est indiquée comme traitée. La consigne `review_message` reste consultable dans l'infobulle.
 
 La couleur personnalisée est utilisée seulement lorsqu'aucun état visuel prioritaire ne s'applique. Les erreurs de règles, les avertissements et une vérification manuelle encore en attente prennent donc le dessus sur `color`.
 
@@ -233,7 +235,7 @@ La couleur personnalisée est utilisée seulement lorsqu'aucun état visuel prio
 | --- | --- |
 | File d'attente | File Extract Review dont le layout définit les champs à revoir. |
 | Résultat d'extraction | Entrée principale. Par défaut : `result['extract']`. |
-| Itérer sur l'entrée | Crée une revue pour chaque objet lorsque l'expression renvoie une liste. |
+| Itérer sur l'entrée | Crée une revue pour chaque objet de la liste d'entrée. Pour personnaliser chaque revue, préparez ces propriétés dans l'objet correspondant et laissez **Résultats personnalisés** vide : ce réglage ne fusionne pas un objet avec chacun des éléments de la liste. |
 | Résultats personnalisés | Objet fusionné avec l'entrée principale ; ses propriétés sont prioritaires, par exemple `result['review_personnalisee']`. |
 | Polyvore reference expression | Remplace la référence issue des objets fusionnés. |
 | Values expression | Remplace entièrement leur propriété `values`. |

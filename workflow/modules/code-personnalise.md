@@ -313,7 +313,7 @@ def execute_action(job, input):
     return StepActionType.done, {"compteur_executions": compteurs["executions"]}
 ```
 
-Pour vérifier le résultat du test, ouvrez `config/compteurs.json` dans **Ressources** et contrôlez la valeur de `executions`. La copie locale dans `resources/` n'est pas actualisée par le `PUT`.
+Pour vérifier le résultat du test, ouvrez `config/compteurs.json` dans **Ressources** et contrôlez la valeur de `executions`. La copie locale dans `resources/` est préparée au début de chaque exécution de **Code personnalisé**. Le `PUT` modifie la Ressource partagée, pas la copie de l'étape en cours. Une étape suivante charge la Ressource telle qu'elle est enregistrée à son démarrage.
 
 ### Joindre au job un fichier généré par le code
 
@@ -359,7 +359,7 @@ def execute_action(job, input):
     return StepActionType.done, {"rapport_lu": {"nom": input, "contenu": contenu}}
 ```
 
-Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
+Si l'étape de lecture réussit, `data['rapport_lu']` est une liste, même pour un seul fichier. Elle contient un objet `{"nom": "total.txt", "contenu": "…"}` par fichier lu, dans l'ordre de la liste fournie en entrée. Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
 
 ## Préparer une Revue avancée depuis le Code personnalisé
 
@@ -435,7 +435,12 @@ from importlib.metadata import PackageNotFoundError, version
 
 def execute_action(job, input):
     print("Python :", sys.version)
-    for paquet in ("requests", "pandas", "openpyxl", "PyPDF2", "librecital"):
+    for paquet in (
+        "Jinja2", "Pillow", "PyPDF2", "Shapely", "beautifulsoup4",
+        "cryptography", "numpy", "opencv-python-headless", "openpyxl",
+        "pandas", "pikepdf", "pyarrow", "rapidfuzz", "requests",
+        "scikit-image", "scikit-learn", "scipy", "xlrd",
+    ):
         try:
             print(f"{paquet}=={version(paquet)}")
         except PackageNotFoundError:
