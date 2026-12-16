@@ -397,30 +397,30 @@ Le module **Code personnalisé** utilise **Python 3.11** en production. La [bibl
 
 ### Bibliothèques tierces {#reference-des-bibliotheques-tierces-v26.8.36}
 
-Le tableau indique les versions exactes des bibliothèques tierces retenues pour **Code personnalisé** dans reciTAL **v26.8.36**. Ces versions proviennent des dépendances verrouillées de cette release ; elles ne sont pas garanties pour d’autres releases. En cas de problème de compatibilité, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital) pour adapter votre code, y compris les exemples générés par IA, aux bibliothèques de votre environnement.
+Le tableau indique les versions majeures et mineures des bibliothèques tierces de référence pour **Code personnalisé** dans reciTAL **v26.8.36**. Par exemple, `2.3` désigne la série `2.3.x`, sans préciser le correctif installé. Ces séries peuvent différer selon la version de reciTAL. Elles servent de référence pour choisir des fonctions compatibles, notamment dans le code généré par IA. Pour connaître les versions exactes de votre environnement en cas de problème de compatibilité, utilisez le [diagnostic des versions](#identifier-les-versions-sur-une-ancienne-version-de-recital).
 
-| Paquet — documentation officielle | Import Python | Version de référence | Usage courant |
+| Paquet et documentation officielle | Import Python | Version (majeure.mineure) | Usage courant |
 | --- | --- | --- | --- |
-| [Jinja2](https://jinja.palletsprojects.com/en/stable/) | `jinja2` | `3.1.2` | Produire du texte à partir de modèles. |
-| [Pillow](https://pillow.readthedocs.io/en/stable/) | `PIL` | `10.2.0` | Lire et transformer des images. |
-| [PyPDF2](https://pypdf2.readthedocs.io/en/3.x/) | `PyPDF2` | `2.10.6` | Lire des PDF et extraire leur texte, comme dans les exemples ci-dessus. |
-| [Shapely](https://shapely.readthedocs.io/en/maint-1.8/manual.html) | `shapely` | `1.7.1` | Manipuler des géométries et leurs intersections. |
-| [beautifulsoup4 (Beautiful Soup)](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) | `bs4` | `4.11.2` | Extraire des informations d'un document HTML. |
-| [cryptography](https://cryptography.io/en/42.0.7/) | `cryptography` | `42.0.7` | Utiliser des primitives cryptographiques. |
-| [numpy](https://numpy.org/doc/1.24/) | `numpy` | `1.24.4` | Calculer sur des tableaux numériques. |
-| [opencv-python-headless](https://docs.opencv.org/4.7.0/) | `cv2` | `4.7.0.72` | Traiter des images sans interface graphique. |
-| [openpyxl](https://openpyxl.readthedocs.io/en/3.1.2/) | `openpyxl` | `3.1.2` | Lire et écrire des classeurs Excel `.xlsx`. |
-| [pandas](https://pandas.pydata.org/pandas-docs/version/2.0.3/) | `pandas` | `2.0.3` | Transformer et rapprocher des données tabulaires. |
-| [pikepdf](https://pikepdf.readthedocs.io/en/stable/) | `pikepdf` | `8.15.1` | Manipuler la structure et les pages d'un PDF. |
-| [pyarrow](https://arrow.apache.org/docs/15.0/python/) | `pyarrow` | `15.0.2` | Lire et écrire des données au format Parquet ou Arrow. |
-| [rapidfuzz](https://rapidfuzz.github.io/RapidFuzz/) | `rapidfuzz` | `3.9.7` | Comparer des textes par similarité. |
-| [requests](https://requests.readthedocs.io/en/latest/) | `requests` | `2.31.0` | Appeler un service HTTP externe. |
-| [scikit-image](https://scikit-image.org/docs/0.19.x/) | `skimage` | `0.19.3` | Analyser et transformer des images. |
-| [scikit-learn](https://scikit-learn.org/1.7/) | `sklearn` | `1.7.2` | Appliquer des traitements statistiques et des modèles d'apprentissage. |
-| [scipy](https://docs.scipy.org/doc/scipy-1.9.3/) | `scipy` | `1.9.3` | Effectuer des calculs scientifiques et statistiques. |
-| [xlrd](https://xlrd.readthedocs.io/en/latest/) | `xlrd` | `2.0.1` | Lire les anciens classeurs Excel `.xls`, pas les `.xlsx`. |
+| [Jinja2](https://jinja.palletsprojects.com/en/stable/) | `jinja2` | `3.1` | Produire du texte à partir de modèles. |
+| [Pillow](https://pillow.readthedocs.io/en/stable/) | `PIL` | `10.2` | Lire et transformer des images. |
+| [PyPDF2](https://pypdf2.readthedocs.io/en/3.x/) | `PyPDF2` | `2.10` | Lire des PDF et extraire leur texte, comme dans les exemples ci-dessus. |
+| [Shapely](https://shapely.readthedocs.io/en/maint-1.8/manual.html) | `shapely` | `1.7` | Manipuler des géométries et leurs intersections. |
+| [beautifulsoup4 (Beautiful Soup)](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) | `bs4` | `4.11` | Extraire des informations d'un document HTML. |
+| [cryptography](https://cryptography.io/en/stable/) | `cryptography` | `42.0` | Utiliser des primitives cryptographiques. |
+| [numpy](https://numpy.org/doc/1.24/) | `numpy` | `1.24` | Calculer sur des tableaux numériques. |
+| [opencv-python-headless](https://docs.opencv.org/4.x/) | `cv2` | `4.7` | Traiter des images sans interface graphique. |
+| [openpyxl](https://openpyxl.readthedocs.io/en/stable/) | `openpyxl` | `3.1` | Lire et écrire des classeurs Excel `.xlsx`. |
+| [pandas](https://pandas.pydata.org/docs/) | `pandas` | `2.0` | Transformer et rapprocher des données tabulaires. |
+| [pikepdf](https://pikepdf.readthedocs.io/en/stable/) | `pikepdf` | `8.15` | Manipuler la structure et les pages d'un PDF. |
+| [pyarrow](https://arrow.apache.org/docs/15.0/python/) | `pyarrow` | `15.0` | Lire et écrire des données au format Parquet ou Arrow. |
+| [rapidfuzz](https://rapidfuzz.github.io/RapidFuzz/) | `rapidfuzz` | `3.9` | Comparer des textes par similarité. |
+| [requests](https://requests.readthedocs.io/en/latest/) | `requests` | `2.31` | Appeler un service HTTP externe. |
+| [scikit-image](https://scikit-image.org/docs/0.19.x/) | `skimage` | `0.19` | Analyser et transformer des images. |
+| [scikit-learn](https://scikit-learn.org/1.7/) | `sklearn` | `1.7` | Appliquer des traitements statistiques et des modèles d'apprentissage. |
+| [scipy](https://docs.scipy.org/doc/) | `scipy` | `1.9` | Effectuer des calculs scientifiques et statistiques. |
+| [xlrd](https://xlrd.readthedocs.io/en/latest/) | `xlrd` | `2.0` | Lire les anciens classeurs Excel `.xls`, pas les `.xlsx`. |
 
-Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les documentations officielles liées peuvent décrire une autre version ; adaptez leurs exemples aux versions installées, sans supposer que les API plus récentes sont disponibles.
+Le nom du paquet installé n'est pas toujours son nom d'import : Beautiful Soup est fourni par `beautifulsoup4` et s'importe avec `bs4`. Les liens officiels peuvent mener à la documentation d'une autre version. Choisissez la documentation correspondant à la série indiquée ou, si nécessaire, à la version exacte relevée dans votre environnement. Ne supposez pas que les API plus récentes sont disponibles.
 
 Cette sélection n'est pas exhaustive. La présence d'un paquet ne garantit pas la prise en charge de toutes ses interfaces. Les opérations dépendant de données, d'exécutables ou d'un service externe nécessitent que ces ressources soient accessibles depuis le module.
 
