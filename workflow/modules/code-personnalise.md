@@ -361,6 +361,84 @@ def execute_action(job, input):
 
 Une erreur HTTP provoque une exception dans le code : consultez l'historique du job pour la diagnostiquer. Utilisez un job de test pour vérifier l'envoi et la lecture dans l'étape suivante avant de publier votre Workflow. Le fichier n'est pas conservé simplement parce que le code le crée localement : c'est l'appel API qui l'associe au job.
 
+### Sélectionner les premières pages d'un PDF et les classer
+
+Pour limiter le document transmis au module **Classification**, vous pouvez créer un PDF contenant uniquement les premières pages et l'associer au job dans une collection distincte. Le PDF original reste dans la collection `file`.
+
+Cet exemple suppose un seul PDF lisible et non chiffré dans la collection `file`. Il conserve les cinq premières pages, ou toutes les pages si le document en contient moins.
+
+#### Configurer le module Code personnalisé
+
+- **Expression d'entrée** : `[f.name for f in files['file']]`
+- **Itérer sur l'entrée** : désactivé.
+
+Copiez ce code dans le module :
+
+```python
+from io import BytesIO
+from time import perf_counter
+from PyPDF2 import PdfReader, PdfWriter
+from librecital import Client
+
+NUMBER_OF_PAGES = 5
+
+
+def execute_action(job, item):
+    # Read the original PDF (one file per job).
+    assert len(item) == 1
+    started_at = perf_counter()
+    reader = PdfReader("files/file/" + item[0])
+    writer = PdfWriter()
+
+    # Copy the first five pages, or all pages if there are fewer.
+    for index in range(min(NUMBER_OF_PAGES, len(reader.pages))):
+        writer.add_page(reader.pages[index])
+
+    # Generate the new PDF in memory.
+    buffer = BytesIO()
+    writer.write(buffer)
+    split_ms = round((perf_counter() - started_at) * 1000, 2)
+
+    # Attach it to the job in a separate collection.
+    started_at = perf_counter()
+    with Client() as client:
+        response = client.post(
+            f"/workflows/api/v1/jobs/{job.id}/files/",
+            files={
+                "selected-pages": (
+                    "first-5.pdf",
+                    buffer.getvalue(),
+                    "application/pdf",
+                )
+            },
+        )
+        response.raise_for_status()
+
+    # Return diagnostic data for the workflow.
+    return StepActionType.done, {
+        "page_selection": {
+            "original_pages": len(reader.pages),
+            "kept_pages": len(writer.pages),
+            "split_ms": split_ms,
+            "upload_ms": round((perf_counter() - started_at) * 1000, 2),
+        }
+    }
+```
+
+Le PDF généré est rattaché à la collection `selected-pages` sous le nom `first-5.pdf`. Le dictionnaire `data['page_selection']` contient le nombre de pages avant et après découpage, ainsi que les temps mesurés dans le code, en millisecondes. Ces durées ne comprennent pas l'ensemble de l'orchestration du Workflow.
+
+#### Configurer le module Classification suivant
+
+Ajoutez le [module Classification](classification.md) après le Code personnalisé :
+
+- **Expression d'entrée** : `files['selected-pages']`
+- **Itérer sur l'entrée** : activé, pour transmettre un fichier à chaque exécution.
+- **Agent de classification** : sélectionnez l'Agent adapté à vos documents.
+- **Par page** : désactivé, pour classer le PDF réduit comme un document entier.
+- **Clé de sortie** : `classify`, par exemple.
+
+Ne sélectionnez pas `files['file']` dans cette étape si vous souhaitez classer uniquement le PDF réduit. Avec un job de test, vérifiez les deux collections, la réussite de la classification et la pertinence du résultat sur vos documents. La réduction du nombre de pages ne garantit ni un gain de temps proportionnel ni une qualité de classification identique.
+
 ## Préparer une Revue avancée depuis le Code personnalisé
 
 **Revue avancée** convertit automatiquement la sortie d'Extraction. Ajoutez une étape **Code personnalisé** seulement pour construire des résultats personnalisés, par exemple pour remplacer des valeurs, demander une vérification, appliquer une couleur ou fournir un identifiant externe.
